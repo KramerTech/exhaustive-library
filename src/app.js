@@ -1,6 +1,6 @@
 /* ───────────────────────────── worker ───────────────────────────── */
 const worker = new Worker(URL.createObjectURL(new Blob([`${makeEngine}
-const E = makeEngine();
+const E = makeEngine(${pages});
 onmessage = ({ data: m }) => { let r = null, err = null; try { r = m.op === 'read' ? E.read(m.floor, m.section, m.slot) : m.op === 'locate' ? E.locate(m.text) : E.extent(); } catch (e) { err = String(e); } postMessage({ id: m.id, r, err }); };`], { type: 'text/javascript' })));
 let jobId = 0; const jobs = new Map();
 worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.err ? j.no(new Error(data.err)) : j.ok(data.r); };
@@ -8,10 +8,18 @@ const ask = m => new Promise((ok, no) => { m.id = ++jobId; jobs.set(m.id, { ok, 
 
 /* ───────────────────────────── state ───────────────────────────── */
 const $ = id => document.getElementById(id);
-const NLIMB = Math.ceil(656000 * Math.log10(95) / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, RAD = .28;
+$('pages').value = $('pnum').max = $('totalPages').textContent = pages;
+$('lengthLabel').textContent = pages === 1 ? '1 page' : pages + ' pages';
+$('sizeExponent').textContent = commas(floorLog + lg(H / LY));
+const positionKey = pages === 410 ? 'pos' : 'pos-' + pages;
+function randomCoordinate(log) {
+  const digits = Math.floor(log) + 1;
+  return Big.random(NLIMB, digits, Math.floor(10 ** (log - digits + 5)));
+}
+const NLIMB = Math.ceil(halfLog / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, RAD = .28;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S = {
-  floor: Big.random(NLIMB, 1297386, 12743), section: Big.random(NLIMB, 1297384, 16955),
+  floor: randomCoordinate(floorLog), section: randomCoordinate(sectionLog),
   x: 60 * BAY + 1, y: 0, z: -(EDGE + 1.15), yaw: -1.02, pitch: .02, vx: 0, vy: 0, vz: 0, air: false,
   mode: 'walk', v: 0, E: 0, acc: 0, und: 0, undS: 0, dive: null, col: null, grab: null,
   toTop: Infinity, toEnd: Infinity, fell: -Infinity, el: 0, tod: 9 * 3600 + 14 * 60, day: 1, rate: -Infinity, rateS: -Infinity, light: 1,
@@ -51,18 +59,18 @@ function settle() {                              // after any jump: fill in unre
   S.floor.scramble(0, S.und); S.section.scramble(0, S.undS); S.und = S.undS = 0; S.acc = 0;
   if (ext) { if (S.floor.cmp(ext.floors) > 0) S.floor = ext.floors.clone(); if (S.section.cmp(ext.sections) > 0) S.section = ext.sections.clone(); }
   if (S.floor.small() === 0) S.floor.add(1); if (S.section.small() === 0) S.section.add(1);
-  U.uSec721.value = S.section.mod(LOOP); epoch++; refreshDigits(); limits(); save();
+  U.uSecIndex.value = S.section.mod(LOOP); epoch++; refreshDigits(); limits(); save();
 }
 function moveFloor(n) { const o = S.floor.low8(); S.floor.add(n); S.toTop -= n; if (o + n < 0 || o + n >= 1e8) refreshDigits(); }
 function moveSection(n) {
   if (n < 0 && S.section.small() <= 1 || n > 0 && S.toEnd <= 0) return false;
-  S.section.add(n); S.toEnd -= n; U.uSec721.value = (U.uSec721.value + n % LOOP + LOOP) % LOOP; return true;
+  S.section.add(n); S.toEnd -= n; U.uSecIndex.value = (U.uSecIndex.value + n % LOOP + LOOP) % LOOP; return true;
 }
 
-/* ── remember the coordinates themselves (1.3 MB) in this browser ── */
+/* ── remember the coordinates themselves in this browser ── */
 const db = new Promise(ok => { try { const q = indexedDB.open('exhaustive-library', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } });
-async function save() { const d = await db; if (!d || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, 'pos'); } catch {} }
-async function load() { const d = await db; if (!d) return null; return new Promise(ok => { try { const q = d.transaction('s').objectStore('s').get('pos'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); }
+async function save() { const d = await db; if (!d || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, positionKey); } catch {} }
+async function load() { const d = await db; if (!d) return null; return new Promise(ok => { try { const q = d.transaction('s').objectStore('s').get(positionKey); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); }
 
 /* ───────────────────────────── moving on foot ───────────────────────────── */
 // solid things in wall coordinates: r along the rest area, d into the wall (walkway is d<0)
@@ -160,7 +168,7 @@ function fall(dt) {
   while (S.y < 0) { if (S.floor.small() <= 1) { land(); return; } S.y += H; moveFloor(-1); }
   while (S.y >= H) { if (S.toTop <= 0) { S.y = H - .01; break; } S.y -= H; moveFloor(1); }
 }
-// Slowing from 10^1,297,384 m/s to 120 mph: the storey number gives up its digits from the left.
+// Slowing from high speed to 120 mph: the storey number gives up its digits from the left.
 function startCollapse(T) { S.floor.scramble(0, S.und); S.und = 0; S.acc = 0; S.col = { e0: S.floor.len - 1, t: 0, T }; }
 function collapse(dt) {
   const c = S.col, p = Math.min(1, (c.t += dt) / c.T), q = p * p * (3 - 2 * p), e = Math.round(c.e0 + (2 - c.e0) * q);
@@ -186,8 +194,8 @@ function grab() {
 }
 function grabbing(dt) { const g = S.grab; g.t = Math.min(1, g.t + dt / .9); const p = 1 - (1 - g.t) ** 3; S.y = g.y * (1 - p); S.z = g.z + (g.s * (EDGE + 1) - g.z) * p; S.rate = -Infinity; if (g.t >= 1) { S.mode = 'walk'; S.v = 0; S.vx = S.vz = 0; S.air = false; save(); } }
 
-/* ── time-scale slider: 0–0.6 covers ×1 to ×10^70, 0.6–1 the other 1.297 million exponents ── */
-const EMAX = 1297386.2 + lg(H) - lg(VT) - lg(600);
+/* ── time-scale slider: 0–0.6 covers ×1 to ×10^70, 0.6–1 the remaining exponents ── */
+const EMAX = floorLog + lg(H) - lg(VT) - lg(600);
 const warpOf = s => s <= 0 ? 0 : s <= .6 ? 70 * (s / .6) ** 1.6 : 70 * (EMAX / 70) ** ((s - .6) / .4);
 const slideOf = e => e <= 0 ? 0 : e <= 70 ? .6 * (e / 70) ** .625 : .6 + .4 * lg(e / 70) / lg(EMAX / 70);
 const setSlider = () => { if (document.activeElement !== $('warp') || S.dive || S.col || !S.E) $('warp').value = slideOf(S.E) * 1000; };
@@ -223,15 +231,15 @@ async function openBook(h, mark) {
   R.t = R.last = t; drawPage();
 }
 function drawPage() {
-  if (!R.t) return; R.page = Math.max(0, Math.min(409, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
+  if (!R.t) return; R.page = Math.max(0, Math.min(pages - 1, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
   for (let i = 0; i < 40; i++) { const a = o + i * 80, b = a + 80; if (m && m.at < b && m.at + m.len > a) { const p = Math.max(a, m.at), q = Math.min(b, m.at + m.len); L.push(esc(toChars(R.t, a, p)) + '<mark>' + esc(toChars(R.t, p, q)) + '</mark>' + esc(toChars(R.t, q, b))); } else L.push(esc(toChars(R.t, a, b))); }
-  $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / 410);
+  $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / pages);
 }
 function placeText(slot) { const s = slot >= PER_SIDE ? 1 : 0, r = slot - s * PER_SIDE; return `Side ${s ? 'B' : 'A'}, bay ${Math.floor(r / PER_BAY) + 1}, shelf ${Math.floor(r % PER_BAY / BOOKS) + 1}, book ${r % BOOKS + 1}`; }
 function interact() {
   if (hover) { if (hover.near) openBook(hover); else toast('Step closer to take that one.'); return; }
   if (target === 'kiosk') show('kiosk');
-  if (target === 'slot') toast(R.last ? 'The slot returns your last book. 1,312,000 characters checked; it is not the story of your life.' : 'You have no book to post yet.');
+  if (target === 'slot') toast(R.last ? `The slot returns your last book. ${commas(bookChars)} characters checked; it is not the story of your life.` : 'You have no book to post yet.');
   if (target === 'bed') { S.day++; S.el = ladd(S.el, lg(28800)); S.tod = 6 * 3600; fade('You sleep. The lights come on at 06:00.', 1500); }
 }
 
@@ -240,27 +248,32 @@ const FIX = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—':
 function toSymbols(text) {
   text = text.replace(/\r/g, '').normalize('NFC'); const out = []; let bad = 0;
   for (let ch of text) {
+    if (out.length >= bookChars) throw new Error(`This book holds ${commas(bookChars)} characters. Shorten the text or increase pages per book in Help.`);
     if (ch === '\n') { do out.push(0); while (out.length % 80); continue; }
     ch = FIX[ch] ?? ch; if (ch.length === 1 && (ch < ' ' || ch > '~')) { const b = ch.normalize('NFD')[0]; ch = b >= ' ' && b <= '~' ? b : (bad++, '?'); } else if (ch.length > 1 && ch !== '...' && ch.trim()) { bad++; ch = '?'; }
-    for (const c of ch) out.push(c.charCodeAt(0) - 32); if (out.length >= 1312000) break;
+    for (const c of ch) out.push(c.charCodeAt(0) - 32);
   }
-  return { sym: out.slice(0, 1312000), bad };
+  if (out.length > bookChars) throw new Error('The text exceeds the book length.');
+  return { sym: out, bad };
 }
 let found = null;
 async function find() {
-  const raw = $('q').value; if (!raw.trim()) { $('result').innerHTML = '<p>Type something first. Any text up to 1,312,000 characters has a place.</p>'; return; }
+  const raw = $('q').value; if (!raw.trim()) { $('result').innerHTML = `<p>Type something first. Any text up to ${commas(bookChars)} characters has a place.</p>`; return; }
   $('go').disabled = true; $('result').innerHTML = '<p>Working out which shelf…</p>'; let place, note = '', mark = null;
   try {
     const addr = raw.length > 100 && raw.match(/^\s*floor=(\d+)\s+section=(\d+)\s+slot=(\d+)\s*$/);
-    if (addr) { place = { floor: Big.parse(addr[1], NLIMB), section: Big.parse(addr[2], NLIMB), slot: Math.min(+addr[3], 2 * PER_SIDE - 1) };
+    if (addr) {
+      if (addr[1].length > ND || addr[2].length > Math.floor(sectionLog) + 1)
+        throw new Error('That address is outside the building. Check your pages per book in Help.');
+      place = { floor: Big.parse(addr[1], NLIMB), section: Big.parse(addr[2], NLIMB), slot: Math.min(+addr[3], 2 * PER_SIDE - 1) };
       if (ext && (place.floor.cmp(ext.floors) > 0 || place.section.cmp(ext.sections) > 0)) throw new Error('That address is outside the building.'); if (!place.floor.small() || !place.section.small()) throw new Error('Floors and sections start at 1.'); }
     else {
-      const { sym, bad } = toSymbols(raw), pad = document.querySelector('input[name=pad]:checked').value, t = new Uint8Array(1312000); let at = 0;
+      const { sym, bad } = toSymbols(raw), pad = document.querySelector('input[name=pad]:checked').value, t = new Uint8Array(bookChars); let at = 0;
       if (pad !== 'spaces') for (let i = 0; i < t.length; i++) t[i] = Math.random() * 95; if (pad === 'inside') at = Math.floor(Math.random() * (t.length - sym.length + 1)); t.set(sym, at); mark = { at, len: sym.length };
       const r = await ask({ op: 'locate', text: t }); place = { floor: new Big(r.floor), section: new Big(r.section), slot: r.slot };
-      const free = 1312000 - sym.length; note = `<p>${sym.length < 1312000 ? `${pow10(free * lg(95))} different books have this text in this exact spot. This is one of them.` : 'This is the only copy.'}${bad ? ` ${commas(bad)} character${bad > 1 ? 's' : ''} outside the 95 on the keyboard became “?”.` : ''}</p>`;
+      const free = bookChars - sym.length; note = `<p>${sym.length < bookChars ? `${pow10(free * lg(95))} different books have this text in this exact spot. This is one of them.` : 'This is the only copy.'}${bad ? ` ${commas(bad)} character${bad > 1 ? 's' : ''} outside the 95 on the keyboard became “?”.` : ''}</p>`;
     }
-    found = { ...place, mark }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button><button id="copya">Copy full address (2.6 MB)</button></div>' + describe(place) + note;
+    found = { ...place, mark }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button><button id="copya">Copy full address</button></div>' + describe(place) + note;
     $('tele').onclick = () => teleport(found, true); $('copya').onclick = async () => { try { await navigator.clipboard.writeText(`floor=${found.floor}\nsection=${found.section}\nslot=${found.slot}`); toast('Address copied. Paste it into the search box to come back.'); } catch { toast('The browser blocked copying.'); } };
   } catch (e) { $('result').innerHTML = `<p>${esc(e.message)}</p>`; }
   $('go').disabled = false;
@@ -274,7 +287,7 @@ function describe(p) {
   if (far) {
     lines.push(`That is ${pow10(Y - lg(AGE))} times the age of the universe. Dividing by the universe's whole history removed just 10 of the ${commas(Math.floor(Y) + 1)} digits.`,
       `Share the walk among every atom in the observable universe and each still has ${pow10(Y - 80)} years to go.`,
-      `The number of years, written out in full, fills ${commas(Math.ceil((Math.floor(Y) + 1) / 3200))} pages. One book here has 410.`,
+      `The number of years, written out in full, fills ${commas(Math.ceil((Math.floor(Y) + 1) / 3200))} pages. One book here has ${pages}.`,
 ...(cross || f.sign < 0 ? [`Jumping instead of taking the stairs down is ${Math.round(12 / (H / VT))} times faster. The total still has about ${commas(Math.floor(Y) - 1)} digits.`] : []));
   } else lines.push('Close enough to walk. That almost never happens.');
   return `<dl><dt>Floor</dt><dd class="num">${abbrev(p.floor)}</dd><dt>Section</dt><dd class="num">${abbrev(p.section)}</dd><dt>Place</dt><dd>${placeText(p.slot)}</dd>
@@ -305,12 +318,12 @@ function abbrev(b, act = -1) {
 }
 const THINGS = [['the height of the Empire State Building', 443], ['the width of the English Channel', 33300], ['the length of the Nile', 6.65e6], ['the Earth', 1.274e7], ['the gap between the Earth and the Moon', 3.844e8], ['the gap between the Earth and the Sun', 1.496e11], ['the whole solar system', 9e12], ['a light-year', LY], ['the Milky Way', 9.5e20], ['the gap to Andromeda', 2.4e22], ['the observable universe', UNI]];
 const FACTS = [
-  () => `Walking past this floor's whole number on the wall takes ${commas(LOOP * LS / 1000)} km and about 39 hours. Then it starts again.`,
-  () => `Your floor number alone would fill ${commas(Math.ceil(S.floor.len / 3200))} of the 410 pages in one of these books.`,
-  () => `The observable universe has about 10<sup>80</sup> atoms. The number of books here has 2,594,774 digits.`,
+  () => `Walking past this floor's whole number on the wall takes ${commas(LOOP * LS / 1000)} km and about ${duration(lg(LOOP * LS / 1.7))}. Then it starts again.`,
+  () => `Your floor number alone would fill ${commas(Math.ceil(S.floor.len / 3200))} ${S.floor.len <= 3200 ? "page" : "pages"} of a ${pages}-page book.`,
+  () => `The observable universe has about 10<sup>80</sup> atoms. The number of books here has ${commas(Math.floor(2 * halfLog) + 1)} digits.`,
   () => `If you jumped now and fell at 120 mph, you would land in ${duration(S.floor.log() + lg(H / VT))}.`,
   () => `There are ${commas(2 * PER_SIDE)} books on this floor between one rest area and the next. Skimming each for ten seconds takes 12½ days.`,
-  () => `The library is as wide as it is tall: about ${pow10(1297369.69)} light-years.`,
+  () => `The library is as wide as it is tall: about ${pow10(floorLog + lg(H / LY))} light-years.`,
   () => `Pick a book at random every second since the Big Bang and your odds of finding one particular page improve by 17 digits out of ${commas(3200 * lg(95))}.`];
 function perspective() {
   if (S.mode === 'fall' && !S.col && S.E > 0) {
@@ -375,7 +388,7 @@ $('warp').addEventListener('input', e => { setWarp(warpOf(e.target.value / 1000)
 $('warp').addEventListener('change', e => e.target.blur());
 $('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find; $('enter').onclick = () => hide();
 $('diveb').onclick = e => { e.target.blur(); begin(); if (S.dive || S.col) return; if (S.mode === 'walk' && !startFall()) return; if (S.mode === 'fall') { S.dive = { t: S.E > 0 ? 20 : 0 }; S.pitch = -.35; } };
-$('rand').onclick = () => { const f = Big.random(NLIMB, 1297386, 12743), s = Big.random(NLIMB, 1297384, 16955); found = { floor: f, section: s, slot: Math.floor(Math.random() * 2 * PER_SIDE) }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button></div>' + describe(found); $('tele').onclick = () => teleport(found, true); };
+$('rand').onclick = () => { const f = randomCoordinate(floorLog), s = randomCoordinate(sectionLog); found = { floor: f, section: s, slot: Math.floor(Math.random() * 2 * PER_SIDE) }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button></div>' + describe(found); $('tele').onclick = () => teleport(found, true); };
 $('rprev').onclick = () => { R.page--; drawPage(); }; $('rnext').onclick = () => { R.page++; drawPage(); }; $('pnum').onchange = e => { R.page = (parseInt(e.target.value) || 1) - 1; drawPage(); };
 document.querySelectorAll('.close').forEach(b => b.onclick = () => hide());
 $('kform').onsubmit = e => { e.preventDefault(); const o = $('order').value.trim(); if (!o) return; hide(); toast(`The tray slides out: ${o}. It is exactly what you wanted.`); $('order').value = ''; };

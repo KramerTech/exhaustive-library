@@ -1,7 +1,7 @@
 /* ───────────────────────────────────────────────────────────────────────────
    ENGINE: runs inside a Web Worker (and in Node for tests).
 
-   A book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
+   At maximum size a book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
    printable ASCII characters, so there are 95^1,312,000 of them.
 
      text  ──Feistel shuffle──▶  hi | lo      (each 656,000 base-95 digits)
@@ -16,8 +16,9 @@
    done with a floating-point FFT rather than BigInt, because Safari caps
    BigInt at about a million bits and we need 4.3 million.
    ─────────────────────────────────────────────────────────────────────────── */
-function makeEngine() {
-  const HALF = 656000, CHARS = 1312000, A = 38, B = 2856;
+function makeEngine(pages = 410) {
+  if (!Number.isInteger(pages) || pages < 1 || pages > 410) throw new RangeError('Choose 1 to 410 pages.');
+  const CHARS = pages * 3200, HALF = CHARS / 2, A = 38, B = 2856;
   const DEC = 10000, B95 = 9025;                 // limb bases: 10^4 and 95^2
   const N95 = HALF / 2;                          // base-9025 limbs per half
   const NDEC = Math.ceil(HALF * Math.log10(95) / 4) + 1;   // decimal limbs per half
@@ -176,7 +177,7 @@ function makeEngine() {
     addSmall(h, DEC - 1, DEC); borrowFix(h); addSmall(l, DEC - 1, DEC); borrowFix(l);
     mulAddSmall(h, A, Math.floor(slot / B), DEC); mulAddSmall(l, B, slot % B, DEC);
     const [x, y] = convertPair(h, l, DEC, B95);
-    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^656000
+    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^HALF
     const t = new Uint8Array(CHARS); unpack(x, t, 0); unpack(y, t, HALF);
     unshuffle(t);
     return t;
@@ -184,9 +185,9 @@ function makeEngine() {
   // x + 9999 − 10000 = x − 1 : take one off limb 1 upward
   function borrowFix(x) { for (let i = 1; i < x.length; i++) { if (x[i] > 0) { x[i]--; return; } x[i] = DEC - 1; } }
 
-  // how many floors and sections exist: ceil(95^656000 / 38) and / 2856
+  // how many floors and sections exist: ceil(95^HALF / 38) and / 2856
   function extent() {
-    const m = new Float64Array(N95).fill(B95 - 1);            // 95^656000 − 1
+    const m = new Float64Array(N95).fill(B95 - 1);            // 95^HALF − 1
     const [h, l] = convertPair(m, m, B95, DEC);
     divSmall(h, A, DEC); divSmall(l, B, DEC); addSmall(h, 1, DEC); addSmall(l, 1, DEC);
     return { floors: Uint16Array.from(h.subarray(0, NDEC)), sections: Uint16Array.from(l.subarray(0, NDEC)) };

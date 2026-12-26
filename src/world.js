@@ -9,12 +9,16 @@ const BOOKS = 57, SHELVES = 8, BAYS = 119, PER_BAY = BOOKS * SHELVES, PER_SIDE =
 const BW = 1.5 * IN, UP = 1.5 * IN, BAY = BOOKS * BW + UP, PITCH = 11 * IN, BASE = 0.08;
 const LS = 2856 / 38 * H, SH = BAYS * BAY, REST = LS - SH;
 const EDGE = 50 * FT, WALK = 3.0, WALL = EDGE + WALK;
-const CELLS = 1800, LOOP = 721, ND = 1297386;       // wall digits per section; sections per full floor number
+const requestedPages = Number(new URLSearchParams(location.search).get('pages'));
+const pages = Number.isInteger(requestedPages) && requestedPages >= 1 && requestedPages <= 410 ? requestedPages : 410;
+const bookChars = pages * 3200, halfLog = bookChars / 2 * lg(95);
+const floorLog = halfLog - lg(38), sectionLog = halfLog - lg(2856);
+const CELLS = 1800, ND = Math.floor(floorLog) + 1, LOOP = Math.ceil(ND / CELLS);       // wall digits per section; sections per full floor number
 const KF = 330, KM = 11, VIEW = 1600;               // storeys drawn, storeys furnished, half-length drawn
 const TEXW = 2048, TEXH = Math.ceil(ND / TEXW);
 
 const U = {
-  uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSec721: { value: 0 }, uTop: { value: ND - 1 },
+  uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSecIndex: { value: 0 }, uTop: { value: ND - 1 },
   uLight: { value: 1 }, uI: { value: new THREE.Vector2(-9e9, 9e9) }, uX: { value: new THREE.Vector2(-9e9, 9e9) },
   uBlurX: { value: 0 }, uWarp: { value: 0 }, uSmear: { value: 0 }, uFlowX: { value: 0 }, uStreak: { value: 0 }, uTime: { value: 0 }, uHue: { value: 0 }, uFlow: { value: 0 },
   uHovA: { value: new THREE.Vector3(9999, 0, 0) }, uHovB: { value: new THREE.Vector3() },
@@ -38,7 +42,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 #define VIEW ${f(VIEW)}
 uniform float uLight, uBlurX, uSmear, uWarp, uFlowX, uStreak, uTime, uHue, uFlow, uNear;
 uniform vec2 uI, uX;
-uniform int uFloorLow, uSecLow, uSec721, uTop;
+uniform int uFloorLow, uSecLow, uSecIndex, uTop;
 `;
 const FRAG = COMMON + /* glsl */`
 out vec4 outColor;
@@ -211,9 +215,9 @@ void main(){
       if(y<.12) c=WOOD;
     } else if(y<top+.14) c=WOOD*1.5*(.8+.4*step(top+.09,y));
     c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22)));
-    // the storey number, one digit per cell, 1,297,386 cells before it repeats
+    // the storey number, one digit per cell
     const float CW=LS/${CELLS}.; float v=(y-2.74)/(2.*CW);
-    float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSec721+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
+    float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSecIndex+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
     float u=cont-float(cell); if(side>0.){ g=${CELLS * LOOP}-1-g; u=1.-u; }
     vec2 gx=vec2(fx/CW*.5/16.,0.), gy=vec2(0.,fy/(2.*CW)/6.);
     if(v>0.&&v<1.){
@@ -426,7 +430,7 @@ function glyphAtlas(font, digitFont) {
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t;
 }
 const NOTICE = [
-  'This building holds one copy of every book that can be typed: 410 pages, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.',
+  `This building holds one copy of every book that can be typed: ${pages} page${pages === 1 ? "" : "s"}, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.`,
   'One book tells the story of your own life from beginning to end without a single mistake. Post it in the slot below and you may go home.',
   'The kiosk will make anything you can name to eat or drink. There is no limit and no bill.',
   'Lights go out at 22:00 and come back at 06:00.',

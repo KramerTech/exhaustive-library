@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Exhaustive Library</title>
-<meta name="claude:search" content="A first-person 3D walk through a finite library that holds every possible 410-page book, about 10^1,297,369 light-years wide and tall. Walk the shelves, open any book on an e-reader, search for any text and teleport to it, or jump the railing and fall with an adjustable time scale. Inspired by total-library fiction such as A Short Stay in Hell and The Library of Babel.">
+<meta name="claude:search" content="A first-person 3D walk through a finite library that holds every possible book of a chosen length. Walk the shelves, open any book on an e-reader, search for any text and teleport to it, or jump the railing and fall with an adjustable time scale. Inspired by total-library fiction such as A Short Stay in Hell and The Library of Babel.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Red+Hat+Mono:wght@400;500;600&family=Young+Serif&display=swap">
@@ -69,7 +69,8 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
 </div>
 <div id="cross"></div><div id="hint"></div>
 <section id="help" class="panel"><h1>The Exhaustive Library</h1>
-  <p>Every book that can be typed is on a shelf here: 410 pages each, 95 characters to choose from. The building is finite, square, and about 10<sup>1,297,369</sup> light-years on a side. You are somewhere in the middle.</p>
+  <p>Every book that can be typed is on a shelf here: <span id="lengthLabel"></span> each, 95 characters to choose from. The building is finite, square, and about 10<sup id="sizeExponent"></sup> light-years on a side. You are somewhere in the middle.</p>
+  <form class="row" style="margin-bottom:16px"><label>Pages per book (1–410) <input id="pages" name="pages" type="number" required min="1" max="410" style="width:76px"></label><button>Apply &amp; reload</button></form>
   <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
   <button id="enter" class="primary">Walk in</button></section>
 <section id="find" class="panel" hidden><button class="close">Close</button><h2>Find a book</h2><p>Type anything. The book that contains it already has a shelf.</p>
@@ -77,7 +78,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   <fieldset><legend>Fill the rest of the book with</legend><label><input type="radio" name="pad" id="pad1" value="spaces" checked> blank pages</label><label><input type="radio" name="pad" id="pad2" value="random"> random text after it</label><label><input type="radio" name="pad" id="pad3" value="inside"> random text around it</label></fieldset>
   <div class="row"><button id="go" class="primary">Find it</button><button id="rand">Pick a random book</button></div><div id="result" aria-live="polite"></div></section>
 <section id="kiosk" class="panel" hidden><button class="close">Close</button><h2>What would you like?</h2><form id="kform"><input type="text" id="order" aria-label="Your order" placeholder="Toast, cut in triangles" autocomplete="off"><button class="primary">Order</button></form></section>
-<section id="reader" class="panel" hidden><header><span id="rwhere"></span><button class="close">Close</button></header><div id="page"></div><footer><button id="rprev" aria-label="Previous page">Back</button><label>Page <input id="pnum" type="number" min="1" max="410" value="1"> of 410</label><div id="rfoot"></div><button id="rnext">Next</button></footer></section>
+<section id="reader" class="panel" hidden><header><span id="rwhere"></span><button class="close">Close</button></header><div id="page"></div><footer><button id="rprev" aria-label="Previous page">Back</button><label>Page <input id="pnum" type="number" min="1" value="1"> of <span id="totalPages"></span></label><div id="rfoot"></div><button id="rnext">Next</button></footer></section>
 <div id="toast" role="status"></div><div id="fade"><div id="fadet"></div></div>
 <div id="nogl" hidden>This page needs WebGL 2, which this browser has turned off or does not support. Try a current version of Chrome, Safari or Firefox.</div>
 <script type="module">
@@ -85,7 +86,7 @@ import * as THREE from 'three';
 /* ───────────────────────────────────────────────────────────────────────────
    ENGINE: runs inside a Web Worker (and in Node for tests).
 
-   A book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
+   At maximum size a book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
    printable ASCII characters, so there are 95^1,312,000 of them.
 
      text  ──Feistel shuffle──▶  hi | lo      (each 656,000 base-95 digits)
@@ -100,8 +101,9 @@ import * as THREE from 'three';
    done with a floating-point FFT rather than BigInt, because Safari caps
    BigInt at about a million bits and we need 4.3 million.
    ─────────────────────────────────────────────────────────────────────────── */
-function makeEngine() {
-  const HALF = 656000, CHARS = 1312000, A = 38, B = 2856;
+function makeEngine(pages = 410) {
+  if (!Number.isInteger(pages) || pages < 1 || pages > 410) throw new RangeError('Choose 1 to 410 pages.');
+  const CHARS = pages * 3200, HALF = CHARS / 2, A = 38, B = 2856;
   const DEC = 10000, B95 = 9025;                 // limb bases: 10^4 and 95^2
   const N95 = HALF / 2;                          // base-9025 limbs per half
   const NDEC = Math.ceil(HALF * Math.log10(95) / 4) + 1;   // decimal limbs per half
@@ -260,7 +262,7 @@ function makeEngine() {
     addSmall(h, DEC - 1, DEC); borrowFix(h); addSmall(l, DEC - 1, DEC); borrowFix(l);
     mulAddSmall(h, A, Math.floor(slot / B), DEC); mulAddSmall(l, B, slot % B, DEC);
     const [x, y] = convertPair(h, l, DEC, B95);
-    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^656000
+    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^HALF
     const t = new Uint8Array(CHARS); unpack(x, t, 0); unpack(y, t, HALF);
     unshuffle(t);
     return t;
@@ -268,9 +270,9 @@ function makeEngine() {
   // x + 9999 − 10000 = x − 1 : take one off limb 1 upward
   function borrowFix(x) { for (let i = 1; i < x.length; i++) { if (x[i] > 0) { x[i]--; return; } x[i] = DEC - 1; } }
 
-  // how many floors and sections exist: ceil(95^656000 / 38) and / 2856
+  // how many floors and sections exist: ceil(95^HALF / 38) and / 2856
   function extent() {
-    const m = new Float64Array(N95).fill(B95 - 1);            // 95^656000 − 1
+    const m = new Float64Array(N95).fill(B95 - 1);            // 95^HALF − 1
     const [h, l] = convertPair(m, m, B95, DEC);
     divSmall(h, A, DEC); divSmall(l, B, DEC); addSmall(h, 1, DEC); addSmall(l, 1, DEC);
     return { floors: Uint16Array.from(h.subarray(0, NDEC)), sections: Uint16Array.from(l.subarray(0, NDEC)) };
@@ -355,12 +357,16 @@ const BOOKS = 57, SHELVES = 8, BAYS = 119, PER_BAY = BOOKS * SHELVES, PER_SIDE =
 const BW = 1.5 * IN, UP = 1.5 * IN, BAY = BOOKS * BW + UP, PITCH = 11 * IN, BASE = 0.08;
 const LS = 2856 / 38 * H, SH = BAYS * BAY, REST = LS - SH;
 const EDGE = 50 * FT, WALK = 3.0, WALL = EDGE + WALK;
-const CELLS = 1800, LOOP = 721, ND = 1297386;       // wall digits per section; sections per full floor number
+const requestedPages = Number(new URLSearchParams(location.search).get('pages'));
+const pages = Number.isInteger(requestedPages) && requestedPages >= 1 && requestedPages <= 410 ? requestedPages : 410;
+const bookChars = pages * 3200, halfLog = bookChars / 2 * lg(95);
+const floorLog = halfLog - lg(38), sectionLog = halfLog - lg(2856);
+const CELLS = 1800, ND = Math.floor(floorLog) + 1, LOOP = Math.ceil(ND / CELLS);       // wall digits per section; sections per full floor number
 const KF = 330, KM = 11, VIEW = 1600;               // storeys drawn, storeys furnished, half-length drawn
 const TEXW = 2048, TEXH = Math.ceil(ND / TEXW);
 
 const U = {
-  uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSec721: { value: 0 }, uTop: { value: ND - 1 },
+  uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSecIndex: { value: 0 }, uTop: { value: ND - 1 },
   uLight: { value: 1 }, uI: { value: new THREE.Vector2(-9e9, 9e9) }, uX: { value: new THREE.Vector2(-9e9, 9e9) },
   uBlurX: { value: 0 }, uWarp: { value: 0 }, uSmear: { value: 0 }, uFlowX: { value: 0 }, uStreak: { value: 0 }, uTime: { value: 0 }, uHue: { value: 0 }, uFlow: { value: 0 },
   uHovA: { value: new THREE.Vector3(9999, 0, 0) }, uHovB: { value: new THREE.Vector3() },
@@ -384,7 +390,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 #define VIEW ${f(VIEW)}
 uniform float uLight, uBlurX, uSmear, uWarp, uFlowX, uStreak, uTime, uHue, uFlow, uNear;
 uniform vec2 uI, uX;
-uniform int uFloorLow, uSecLow, uSec721, uTop;
+uniform int uFloorLow, uSecLow, uSecIndex, uTop;
 `;
 const FRAG = COMMON + /* glsl */`
 out vec4 outColor;
@@ -557,9 +563,9 @@ void main(){
       if(y<.12) c=WOOD;
     } else if(y<top+.14) c=WOOD*1.5*(.8+.4*step(top+.09,y));
     c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22)));
-    // the storey number, one digit per cell, 1,297,386 cells before it repeats
+    // the storey number, one digit per cell
     const float CW=LS/${CELLS}.; float v=(y-2.74)/(2.*CW);
-    float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSec721+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
+    float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSecIndex+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
     float u=cont-float(cell); if(side>0.){ g=${CELLS * LOOP}-1-g; u=1.-u; }
     vec2 gx=vec2(fx/CW*.5/16.,0.), gy=vec2(0.,fy/(2.*CW)/6.);
     if(v>0.&&v<1.){
@@ -772,7 +778,7 @@ function glyphAtlas(font, digitFont) {
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t;
 }
 const NOTICE = [
-  'This building holds one copy of every book that can be typed: 410 pages, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.',
+  `This building holds one copy of every book that can be typed: ${pages} page${pages === 1 ? "" : "s"}, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.`,
   'One book tells the story of your own life from beginning to end without a single mistake. Post it in the slot below and you may go home.',
   'The kiosk will make anything you can name to eat or drink. There is no limit and no bill.',
   'Lights go out at 22:00 and come back at 06:00.',
@@ -808,7 +814,7 @@ function signAtlas(display, body) {
 
 /* ───────────────────────────── worker ───────────────────────────── */
 const worker = new Worker(URL.createObjectURL(new Blob([`${makeEngine}
-const E = makeEngine();
+const E = makeEngine(${pages});
 onmessage = ({ data: m }) => { let r = null, err = null; try { r = m.op === 'read' ? E.read(m.floor, m.section, m.slot) : m.op === 'locate' ? E.locate(m.text) : E.extent(); } catch (e) { err = String(e); } postMessage({ id: m.id, r, err }); };`], { type: 'text/javascript' })));
 let jobId = 0; const jobs = new Map();
 worker.onmessage = ({ data }) => { const j = jobs.get(data.id); jobs.delete(data.id); data.err ? j.no(new Error(data.err)) : j.ok(data.r); };
@@ -816,10 +822,18 @@ const ask = m => new Promise((ok, no) => { m.id = ++jobId; jobs.set(m.id, { ok, 
 
 /* ───────────────────────────── state ───────────────────────────── */
 const $ = id => document.getElementById(id);
-const NLIMB = Math.ceil(656000 * Math.log10(95) / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, RAD = .28;
+$('pages').value = $('pnum').max = $('totalPages').textContent = pages;
+$('lengthLabel').textContent = pages === 1 ? '1 page' : pages + ' pages';
+$('sizeExponent').textContent = commas(floorLog + lg(H / LY));
+const positionKey = pages === 410 ? 'pos' : 'pos-' + pages;
+function randomCoordinate(log) {
+  const digits = Math.floor(log) + 1;
+  return Big.random(NLIMB, digits, Math.floor(10 ** (log - digits + 5)));
+}
+const NLIMB = Math.ceil(halfLog / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, RAD = .28;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S = {
-  floor: Big.random(NLIMB, 1297386, 12743), section: Big.random(NLIMB, 1297384, 16955),
+  floor: randomCoordinate(floorLog), section: randomCoordinate(sectionLog),
   x: 60 * BAY + 1, y: 0, z: -(EDGE + 1.15), yaw: -1.02, pitch: .02, vx: 0, vy: 0, vz: 0, air: false,
   mode: 'walk', v: 0, E: 0, acc: 0, und: 0, undS: 0, dive: null, col: null, grab: null,
   toTop: Infinity, toEnd: Infinity, fell: -Infinity, el: 0, tod: 9 * 3600 + 14 * 60, day: 1, rate: -Infinity, rateS: -Infinity, light: 1,
@@ -859,18 +873,18 @@ function settle() {                              // after any jump: fill in unre
   S.floor.scramble(0, S.und); S.section.scramble(0, S.undS); S.und = S.undS = 0; S.acc = 0;
   if (ext) { if (S.floor.cmp(ext.floors) > 0) S.floor = ext.floors.clone(); if (S.section.cmp(ext.sections) > 0) S.section = ext.sections.clone(); }
   if (S.floor.small() === 0) S.floor.add(1); if (S.section.small() === 0) S.section.add(1);
-  U.uSec721.value = S.section.mod(LOOP); epoch++; refreshDigits(); limits(); save();
+  U.uSecIndex.value = S.section.mod(LOOP); epoch++; refreshDigits(); limits(); save();
 }
 function moveFloor(n) { const o = S.floor.low8(); S.floor.add(n); S.toTop -= n; if (o + n < 0 || o + n >= 1e8) refreshDigits(); }
 function moveSection(n) {
   if (n < 0 && S.section.small() <= 1 || n > 0 && S.toEnd <= 0) return false;
-  S.section.add(n); S.toEnd -= n; U.uSec721.value = (U.uSec721.value + n % LOOP + LOOP) % LOOP; return true;
+  S.section.add(n); S.toEnd -= n; U.uSecIndex.value = (U.uSecIndex.value + n % LOOP + LOOP) % LOOP; return true;
 }
 
-/* ── remember the coordinates themselves (1.3 MB) in this browser ── */
+/* ── remember the coordinates themselves in this browser ── */
 const db = new Promise(ok => { try { const q = indexedDB.open('exhaustive-library', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } });
-async function save() { const d = await db; if (!d || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, 'pos'); } catch {} }
-async function load() { const d = await db; if (!d) return null; return new Promise(ok => { try { const q = d.transaction('s').objectStore('s').get('pos'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); }
+async function save() { const d = await db; if (!d || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, positionKey); } catch {} }
+async function load() { const d = await db; if (!d) return null; return new Promise(ok => { try { const q = d.transaction('s').objectStore('s').get(positionKey); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); }
 
 /* ───────────────────────────── moving on foot ───────────────────────────── */
 // solid things in wall coordinates: r along the rest area, d into the wall (walkway is d<0)
@@ -968,7 +982,7 @@ function fall(dt) {
   while (S.y < 0) { if (S.floor.small() <= 1) { land(); return; } S.y += H; moveFloor(-1); }
   while (S.y >= H) { if (S.toTop <= 0) { S.y = H - .01; break; } S.y -= H; moveFloor(1); }
 }
-// Slowing from 10^1,297,384 m/s to 120 mph: the storey number gives up its digits from the left.
+// Slowing from high speed to 120 mph: the storey number gives up its digits from the left.
 function startCollapse(T) { S.floor.scramble(0, S.und); S.und = 0; S.acc = 0; S.col = { e0: S.floor.len - 1, t: 0, T }; }
 function collapse(dt) {
   const c = S.col, p = Math.min(1, (c.t += dt) / c.T), q = p * p * (3 - 2 * p), e = Math.round(c.e0 + (2 - c.e0) * q);
@@ -994,8 +1008,8 @@ function grab() {
 }
 function grabbing(dt) { const g = S.grab; g.t = Math.min(1, g.t + dt / .9); const p = 1 - (1 - g.t) ** 3; S.y = g.y * (1 - p); S.z = g.z + (g.s * (EDGE + 1) - g.z) * p; S.rate = -Infinity; if (g.t >= 1) { S.mode = 'walk'; S.v = 0; S.vx = S.vz = 0; S.air = false; save(); } }
 
-/* ── time-scale slider: 0–0.6 covers ×1 to ×10^70, 0.6–1 the other 1.297 million exponents ── */
-const EMAX = 1297386.2 + lg(H) - lg(VT) - lg(600);
+/* ── time-scale slider: 0–0.6 covers ×1 to ×10^70, 0.6–1 the remaining exponents ── */
+const EMAX = floorLog + lg(H) - lg(VT) - lg(600);
 const warpOf = s => s <= 0 ? 0 : s <= .6 ? 70 * (s / .6) ** 1.6 : 70 * (EMAX / 70) ** ((s - .6) / .4);
 const slideOf = e => e <= 0 ? 0 : e <= 70 ? .6 * (e / 70) ** .625 : .6 + .4 * lg(e / 70) / lg(EMAX / 70);
 const setSlider = () => { if (document.activeElement !== $('warp') || S.dive || S.col || !S.E) $('warp').value = slideOf(S.E) * 1000; };
@@ -1031,15 +1045,15 @@ async function openBook(h, mark) {
   R.t = R.last = t; drawPage();
 }
 function drawPage() {
-  if (!R.t) return; R.page = Math.max(0, Math.min(409, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
+  if (!R.t) return; R.page = Math.max(0, Math.min(pages - 1, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
   for (let i = 0; i < 40; i++) { const a = o + i * 80, b = a + 80; if (m && m.at < b && m.at + m.len > a) { const p = Math.max(a, m.at), q = Math.min(b, m.at + m.len); L.push(esc(toChars(R.t, a, p)) + '<mark>' + esc(toChars(R.t, p, q)) + '</mark>' + esc(toChars(R.t, q, b))); } else L.push(esc(toChars(R.t, a, b))); }
-  $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / 410);
+  $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / pages);
 }
 function placeText(slot) { const s = slot >= PER_SIDE ? 1 : 0, r = slot - s * PER_SIDE; return `Side ${s ? 'B' : 'A'}, bay ${Math.floor(r / PER_BAY) + 1}, shelf ${Math.floor(r % PER_BAY / BOOKS) + 1}, book ${r % BOOKS + 1}`; }
 function interact() {
   if (hover) { if (hover.near) openBook(hover); else toast('Step closer to take that one.'); return; }
   if (target === 'kiosk') show('kiosk');
-  if (target === 'slot') toast(R.last ? 'The slot returns your last book. 1,312,000 characters checked; it is not the story of your life.' : 'You have no book to post yet.');
+  if (target === 'slot') toast(R.last ? `The slot returns your last book. ${commas(bookChars)} characters checked; it is not the story of your life.` : 'You have no book to post yet.');
   if (target === 'bed') { S.day++; S.el = ladd(S.el, lg(28800)); S.tod = 6 * 3600; fade('You sleep. The lights come on at 06:00.', 1500); }
 }
 
@@ -1048,27 +1062,32 @@ const FIX = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—':
 function toSymbols(text) {
   text = text.replace(/\r/g, '').normalize('NFC'); const out = []; let bad = 0;
   for (let ch of text) {
+    if (out.length >= bookChars) throw new Error(`This book holds ${commas(bookChars)} characters. Shorten the text or increase pages per book in Help.`);
     if (ch === '\n') { do out.push(0); while (out.length % 80); continue; }
     ch = FIX[ch] ?? ch; if (ch.length === 1 && (ch < ' ' || ch > '~')) { const b = ch.normalize('NFD')[0]; ch = b >= ' ' && b <= '~' ? b : (bad++, '?'); } else if (ch.length > 1 && ch !== '...' && ch.trim()) { bad++; ch = '?'; }
-    for (const c of ch) out.push(c.charCodeAt(0) - 32); if (out.length >= 1312000) break;
+    for (const c of ch) out.push(c.charCodeAt(0) - 32);
   }
-  return { sym: out.slice(0, 1312000), bad };
+  if (out.length > bookChars) throw new Error('The text exceeds the book length.');
+  return { sym: out, bad };
 }
 let found = null;
 async function find() {
-  const raw = $('q').value; if (!raw.trim()) { $('result').innerHTML = '<p>Type something first. Any text up to 1,312,000 characters has a place.</p>'; return; }
+  const raw = $('q').value; if (!raw.trim()) { $('result').innerHTML = `<p>Type something first. Any text up to ${commas(bookChars)} characters has a place.</p>`; return; }
   $('go').disabled = true; $('result').innerHTML = '<p>Working out which shelf…</p>'; let place, note = '', mark = null;
   try {
     const addr = raw.length > 100 && raw.match(/^\s*floor=(\d+)\s+section=(\d+)\s+slot=(\d+)\s*$/);
-    if (addr) { place = { floor: Big.parse(addr[1], NLIMB), section: Big.parse(addr[2], NLIMB), slot: Math.min(+addr[3], 2 * PER_SIDE - 1) };
+    if (addr) {
+      if (addr[1].length > ND || addr[2].length > Math.floor(sectionLog) + 1)
+        throw new Error('That address is outside the building. Check your pages per book in Help.');
+      place = { floor: Big.parse(addr[1], NLIMB), section: Big.parse(addr[2], NLIMB), slot: Math.min(+addr[3], 2 * PER_SIDE - 1) };
       if (ext && (place.floor.cmp(ext.floors) > 0 || place.section.cmp(ext.sections) > 0)) throw new Error('That address is outside the building.'); if (!place.floor.small() || !place.section.small()) throw new Error('Floors and sections start at 1.'); }
     else {
-      const { sym, bad } = toSymbols(raw), pad = document.querySelector('input[name=pad]:checked').value, t = new Uint8Array(1312000); let at = 0;
+      const { sym, bad } = toSymbols(raw), pad = document.querySelector('input[name=pad]:checked').value, t = new Uint8Array(bookChars); let at = 0;
       if (pad !== 'spaces') for (let i = 0; i < t.length; i++) t[i] = Math.random() * 95; if (pad === 'inside') at = Math.floor(Math.random() * (t.length - sym.length + 1)); t.set(sym, at); mark = { at, len: sym.length };
       const r = await ask({ op: 'locate', text: t }); place = { floor: new Big(r.floor), section: new Big(r.section), slot: r.slot };
-      const free = 1312000 - sym.length; note = `<p>${sym.length < 1312000 ? `${pow10(free * lg(95))} different books have this text in this exact spot. This is one of them.` : 'This is the only copy.'}${bad ? ` ${commas(bad)} character${bad > 1 ? 's' : ''} outside the 95 on the keyboard became “?”.` : ''}</p>`;
+      const free = bookChars - sym.length; note = `<p>${sym.length < bookChars ? `${pow10(free * lg(95))} different books have this text in this exact spot. This is one of them.` : 'This is the only copy.'}${bad ? ` ${commas(bad)} character${bad > 1 ? 's' : ''} outside the 95 on the keyboard became “?”.` : ''}</p>`;
     }
-    found = { ...place, mark }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button><button id="copya">Copy full address (2.6 MB)</button></div>' + describe(place) + note;
+    found = { ...place, mark }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button><button id="copya">Copy full address</button></div>' + describe(place) + note;
     $('tele').onclick = () => teleport(found, true); $('copya').onclick = async () => { try { await navigator.clipboard.writeText(`floor=${found.floor}\nsection=${found.section}\nslot=${found.slot}`); toast('Address copied. Paste it into the search box to come back.'); } catch { toast('The browser blocked copying.'); } };
   } catch (e) { $('result').innerHTML = `<p>${esc(e.message)}</p>`; }
   $('go').disabled = false;
@@ -1082,7 +1101,7 @@ function describe(p) {
   if (far) {
     lines.push(`That is ${pow10(Y - lg(AGE))} times the age of the universe. Dividing by the universe's whole history removed just 10 of the ${commas(Math.floor(Y) + 1)} digits.`,
       `Share the walk among every atom in the observable universe and each still has ${pow10(Y - 80)} years to go.`,
-      `The number of years, written out in full, fills ${commas(Math.ceil((Math.floor(Y) + 1) / 3200))} pages. One book here has 410.`,
+      `The number of years, written out in full, fills ${commas(Math.ceil((Math.floor(Y) + 1) / 3200))} pages. One book here has ${pages}.`,
 ...(cross || f.sign < 0 ? [`Jumping instead of taking the stairs down is ${Math.round(12 / (H / VT))} times faster. The total still has about ${commas(Math.floor(Y) - 1)} digits.`] : []));
   } else lines.push('Close enough to walk. That almost never happens.');
   return `<dl><dt>Floor</dt><dd class="num">${abbrev(p.floor)}</dd><dt>Section</dt><dd class="num">${abbrev(p.section)}</dd><dt>Place</dt><dd>${placeText(p.slot)}</dd>
@@ -1113,12 +1132,12 @@ function abbrev(b, act = -1) {
 }
 const THINGS = [['the height of the Empire State Building', 443], ['the width of the English Channel', 33300], ['the length of the Nile', 6.65e6], ['the Earth', 1.274e7], ['the gap between the Earth and the Moon', 3.844e8], ['the gap between the Earth and the Sun', 1.496e11], ['the whole solar system', 9e12], ['a light-year', LY], ['the Milky Way', 9.5e20], ['the gap to Andromeda', 2.4e22], ['the observable universe', UNI]];
 const FACTS = [
-  () => `Walking past this floor's whole number on the wall takes ${commas(LOOP * LS / 1000)} km and about 39 hours. Then it starts again.`,
-  () => `Your floor number alone would fill ${commas(Math.ceil(S.floor.len / 3200))} of the 410 pages in one of these books.`,
-  () => `The observable universe has about 10<sup>80</sup> atoms. The number of books here has 2,594,774 digits.`,
+  () => `Walking past this floor's whole number on the wall takes ${commas(LOOP * LS / 1000)} km and about ${duration(lg(LOOP * LS / 1.7))}. Then it starts again.`,
+  () => `Your floor number alone would fill ${commas(Math.ceil(S.floor.len / 3200))} ${S.floor.len <= 3200 ? "page" : "pages"} of a ${pages}-page book.`,
+  () => `The observable universe has about 10<sup>80</sup> atoms. The number of books here has ${commas(Math.floor(2 * halfLog) + 1)} digits.`,
   () => `If you jumped now and fell at 120 mph, you would land in ${duration(S.floor.log() + lg(H / VT))}.`,
   () => `There are ${commas(2 * PER_SIDE)} books on this floor between one rest area and the next. Skimming each for ten seconds takes 12½ days.`,
-  () => `The library is as wide as it is tall: about ${pow10(1297369.69)} light-years.`,
+  () => `The library is as wide as it is tall: about ${pow10(floorLog + lg(H / LY))} light-years.`,
   () => `Pick a book at random every second since the Big Bang and your odds of finding one particular page improve by 17 digits out of ${commas(3200 * lg(95))}.`];
 function perspective() {
   if (S.mode === 'fall' && !S.col && S.E > 0) {
@@ -1183,7 +1202,7 @@ $('warp').addEventListener('input', e => { setWarp(warpOf(e.target.value / 1000)
 $('warp').addEventListener('change', e => e.target.blur());
 $('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find; $('enter').onclick = () => hide();
 $('diveb').onclick = e => { e.target.blur(); begin(); if (S.dive || S.col) return; if (S.mode === 'walk' && !startFall()) return; if (S.mode === 'fall') { S.dive = { t: S.E > 0 ? 20 : 0 }; S.pitch = -.35; } };
-$('rand').onclick = () => { const f = Big.random(NLIMB, 1297386, 12743), s = Big.random(NLIMB, 1297384, 16955); found = { floor: f, section: s, slot: Math.floor(Math.random() * 2 * PER_SIDE) }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button></div>' + describe(found); $('tele').onclick = () => teleport(found, true); };
+$('rand').onclick = () => { const f = randomCoordinate(floorLog), s = randomCoordinate(sectionLog); found = { floor: f, section: s, slot: Math.floor(Math.random() * 2 * PER_SIDE) }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button></div>' + describe(found); $('tele').onclick = () => teleport(found, true); };
 $('rprev').onclick = () => { R.page--; drawPage(); }; $('rnext').onclick = () => { R.page++; drawPage(); }; $('pnum').onchange = e => { R.page = (parseInt(e.target.value) || 1) - 1; drawPage(); };
 document.querySelectorAll('.close').forEach(b => b.onclick = () => hide());
 $('kform').onsubmit = e => { e.preventDefault(); const o = $('order').value.trim(); if (!o) return; hide(); toast(`The tray slides out: ${o}. It is exactly what you wanted.`); $('order').value = ''; };

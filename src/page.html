@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>The Exhaustive Library</title>
-<meta name="claude:search" content="A first-person 3D walk through a finite library that holds every possible 410-page book, about 10^1,297,369 light-years wide and tall. Walk the shelves, open any book on an e-reader, search for any text and teleport to it, or jump the railing and fall with an adjustable time scale. Inspired by total-library fiction such as A Short Stay in Hell and The Library of Babel.">
+<meta name="claude:search" content="A first-person 3D walk through a finite library that holds every possible book of a chosen length. Walk the shelves, open any book on an e-reader, search for any text and teleport to it, or jump the railing and fall with an adjustable time scale. Inspired by total-library fiction such as A Short Stay in Hell and The Library of Babel.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600&family=Red+Hat+Mono:wght@400;500;600&family=Young+Serif&display=swap">
@@ -69,7 +69,8 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
 </div>
 <div id="cross"></div><div id="hint"></div>
 <section id="help" class="panel"><h1>The Exhaustive Library</h1>
-  <p>Every book that can be typed is on a shelf here: 410 pages each, 95 characters to choose from. The building is finite, square, and about 10<sup>1,297,369</sup> light-years on a side. You are somewhere in the middle.</p>
+  <p>Every book that can be typed is on a shelf here: <span id="lengthLabel"></span> each, 95 characters to choose from. The building is finite, square, and about 10<sup id="sizeExponent"></sup> light-years on a side. You are somewhere in the middle.</p>
+  <form class="row" style="margin-bottom:16px"><label>Pages per book (1–410) <input id="pages" name="pages" type="number" required min="1" max="410" style="width:76px"></label><button>Apply &amp; reload</button></form>
   <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
   <button id="enter" class="primary">Walk in</button></section>
 <section id="find" class="panel" hidden><button class="close">Close</button><h2>Find a book</h2><p>Type anything. The book that contains it already has a shelf.</p>
@@ -77,7 +78,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   <fieldset><legend>Fill the rest of the book with</legend><label><input type="radio" name="pad" id="pad1" value="spaces" checked> blank pages</label><label><input type="radio" name="pad" id="pad2" value="random"> random text after it</label><label><input type="radio" name="pad" id="pad3" value="inside"> random text around it</label></fieldset>
   <div class="row"><button id="go" class="primary">Find it</button><button id="rand">Pick a random book</button></div><div id="result" aria-live="polite"></div></section>
 <section id="kiosk" class="panel" hidden><button class="close">Close</button><h2>What would you like?</h2><form id="kform"><input type="text" id="order" aria-label="Your order" placeholder="Toast, cut in triangles" autocomplete="off"><button class="primary">Order</button></form></section>
-<section id="reader" class="panel" hidden><header><span id="rwhere"></span><button class="close">Close</button></header><div id="page"></div><footer><button id="rprev" aria-label="Previous page">Back</button><label>Page <input id="pnum" type="number" min="1" max="410" value="1"> of 410</label><div id="rfoot"></div><button id="rnext">Next</button></footer></section>
+<section id="reader" class="panel" hidden><header><span id="rwhere"></span><button class="close">Close</button></header><div id="page"></div><footer><button id="rprev" aria-label="Previous page">Back</button><label>Page <input id="pnum" type="number" min="1" value="1"> of <span id="totalPages"></span></label><div id="rfoot"></div><button id="rnext">Next</button></footer></section>
 <div id="toast" role="status"></div><div id="fade"><div id="fadet"></div></div>
 <div id="nogl" hidden>This page needs WebGL 2, which this browser has turned off or does not support. Try a current version of Chrome, Safari or Firefox.</div>
 <script type="module">
