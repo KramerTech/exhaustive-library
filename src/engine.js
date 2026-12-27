@@ -4,10 +4,11 @@
    At maximum size a book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
    printable ASCII characters, so there are 95^1,312,000 of them.
 
-     text  ──Feistel shuffle──▶  hi | lo      (each 656,000 base-95 digits)
-     hi = floor₀·38   + a                     floor   = floor₀ + 1
-     lo = section₀·2856 + b                   section = section₀ + 1
-     slot = a·2856 + b   (0 … 108,527)        side / bay / shelf / position
+   P = 95^HALF, Q = P rounded up to a multiple of 2856.
+   The shuffled text is a single rank h·P + l, stored in row-major order:
+     rank = floor₀·38·Q + section₀·108528 + slot.
+   All floors have the same length. topSections counts the occupied sections
+   on the top floor, including the last partially filled one.
 
    38 × 2856 = 108,528 = 2 sides × 119 bays × 8 shelves × 57 books, so the map
    text ⇄ place is exactly one-to-one: nothing is stored, nothing collides.
@@ -132,9 +133,8 @@ function makeEngine(pages = 410) {
   function mulAddSmall(x, m, a, b) { let c = a; for (let i = 0; i < x.length; i++) { const v = x[i] * m + c; c = Math.floor(v / b); x[i] = v - c * b; } return c; }
   function addSmall(x, a, b) { for (let i = 0; a && i < x.length; i++) { let v = x[i] + a; a = Math.floor(v / b); x[i] = v - a * b; } }
 
-  /* ── the reversible shuffle: a 6-round Feistel network over Z95 ──
-     Each round hashes one half into a 128-bit seed and adds the resulting
-     keystream to the other half. Change one letter and every digit moves. */
+  // Each half ends in four title digits. Hash them with the body, but
+  // leave them unchanged until the separate title permutation below.
   function keystream(half, round, fn) {
     let a = 0x9E3779B9 ^ round, b = 0x243F6A88, c = 0xB7E15162, d = 0xDEADBEEF ^ (round * 0x01000193);
     for (let i = 0; i < HALF; i += 4) {
@@ -146,51 +146,174 @@ function makeEngine(pages = 410) {
     }
     const next = () => { const t = (a + b | 0) + d | 0; d = d + 1 | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0; c = c << 21 | c >>> 11; c = c + t | 0; return t >>> 0; };
     for (let i = 0; i < 16; i++) next();
-    for (let i = 0; i < HALF; i += 4) {
+    for (let i = 0; i < HALF - 4; i += 4) {
       let r = next();
       for (let k = 0; k < 4; k++) { const q = Math.floor(r / 95); fn(i + k, r - q * 95); r = q; }
     }
   }
   const ROUNDS = 6;
+  // Swap the opening eight symbols into the low four digits of each half.
+  function swapTitle(t) {
+    for (let i = 0; i < 8; i++) {
+      const j = (i < 4 ? HALF : CHARS) - 4 + i % 4;
+      const tmp = t[i]; t[i] = t[j]; t[j] = tmp;
+    }
+  }
+  // The next two digits per half and the page count vary the permutation.
+  // Match spineChar in world.js using exact unsigned 32-bit operations.
+  const M = 95 ** 4, slots = A * B;
+  function powerMod(mod) {
+    let r = 1;
+    for (let n = HALF, p = 95; n; n >>= 1, p = p * p % mod)
+      if (n & 1) r = r * p % mod;
+    return r;
+  }
+  const d = (B - powerMod(B)) % B, floorStep = A * d;
+  const lastSlots = powerMod(slots) ** 2 % slots || slots;
+  function title(h, l, reverse, out, left, right) {
+    const context = Math.floor(h / M) * B95 + Math.floor(l / M);
+    let a = h % M, b = l % M;
+    for (let i = 0; i < ROUNDS; i++) {
+      const r = reverse ? ROUNDS - 1 - i : i;
+      let x = (r & 1 ? a : b) ^ Math.imul(context, 0x9e3779b9) ^ (pages * 8 + r);
+      x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+      x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+      const delta = ((x ^ (x >>> 16)) >>> 0) % M;
+      const add = reverse ? M - delta : delta;
+      if (r & 1) b = (b + add) % M;
+      else a = (a + add) % M;
+    }
+    for (let i = 3; i >= 0; i--) {
+      out[left + i] = a % 95; out[right + i] = b % 95;
+      a = Math.floor(a / 95); b = Math.floor(b / 95);
+    }
+    return out;
+  }
+  function tail(t, end) {
+    let n = 0;
+    for (let i = end - 6; i < end; i++) n = n * 95 + t[i];
+    return n;
+  }
+  // Keep the twelve digits needed by title() at the very end of the rank.
+  function swapTails(t) {
+    for (let i = 0; i < 6; i++) {
+      const a = HALF - 6 + i, b = CHARS - 12 + i;
+      const tmp = t[a]; t[a] = t[b]; t[b] = tmp;
+    }
+  }
+
+  // Three base-M digits of rank. P vanishes modulo M³, so a whole
+  // floor contributes just 38*d. Even the largest products fit exactly.
+  function shiftRank(r, delta) {
+    for (let i = 0; i < 3; i++) {
+      const x = r[i] + delta;
+      delta = Math.floor(x / M);
+      r[i] = x - delta * M;
+    }
+    return r;
+  }
+  function spineRank(floor, section) {
+    const r = [0, 0, 0];
+    for (let i = floor.length - 1; i >= 0; i--) {
+      let c = floor[i] * floorStep + section[i] * slots;
+      for (let j = 0; j < 3; j++) {
+        const x = r[j] * DEC + c;
+        c = Math.floor(x / M); r[j] = x - c * M;
+      }
+    }
+    return shiftRank(r, -floorStep - slots);
+  }
+  function preview(rank, slot) {
+    const [lo, mid, hi] = shiftRank(rank.slice(), slot);
+    return title(hi * B95 + Math.floor(mid / B95), (mid % B95) * M + lo,
+      true, new Uint8Array(8), 0, 4);
+  }
   function shuffle(t) {
+    swapTitle(t);
     const L = t.subarray(0, HALF), R = t.subarray(HALF);
     for (let r = 0; r < ROUNDS; r++) { const [x, y] = r & 1 ? [L, R] : [R, L]; keystream(x, r, (i, k) => { const v = y[i] + k; y[i] = v >= 95 ? v - 95 : v; }); }
+    title(tail(t, HALF), tail(t, CHARS), false, t, HALF - 4, CHARS - 4);
+    swapTails(t);
   }
   function unshuffle(t) {
+    swapTails(t);
+    title(tail(t, HALF), tail(t, CHARS), true, t, HALF - 4, CHARS - 4);
     const L = t.subarray(0, HALF), R = t.subarray(HALF);
     for (let r = ROUNDS - 1; r >= 0; r--) { const [x, y] = r & 1 ? [L, R] : [R, L]; keystream(x, r, (i, k) => { const v = y[i] - k; y[i] = v < 0 ? v + 95 : v; }); }
+    swapTitle(t);
   }
 
   // symbols (most significant first) ⇄ base-9025 limbs (least significant first)
   const pack = (t, o) => { const x = new Float64Array(N95); for (let i = 0; i < N95; i++) { const p = o + HALF - 2 - 2 * i; x[i] = t[p] * 95 + t[p + 1]; } return x; };
   const unpack = (x, t, o) => { for (let i = 0; i < N95; i++) { const p = o + HALF - 2 - 2 * i, q = Math.floor(x[i] / 95); t[p] = q; t[p + 1] = x[i] - q * 95; } };
 
-  function locate(text) {                         // Uint8Array of 0..94 → place
-    const t = text.slice(); shuffle(t);
-    const [h, l] = convertPair(pack(t, 0), pack(t, HALF), B95, DEC);
-    const a = divSmall(h, A, DEC), b = divSmall(l, B, DEC);
-    addSmall(h, 1, DEC); addSmall(l, 1, DEC);
-    return { floor: Uint16Array.from(h.subarray(0, NDEC)), section: Uint16Array.from(l.subarray(0, NDEC)), slot: a * B + b };
+  // Add m*y to x in base 9025 and return the signed carry at P.
+  function combine(x, y, m) {
+    let c = 0;
+    for (let i = 0; i < N95; i++) {
+      const v = x[i] + m * y[i] + c;
+      c = Math.floor(v / B95); x[i] = v - c * B95;
+    }
+    return c;
   }
-  function read(floor, section, slot) {           // place → Uint8Array, or null off the end
-    const h = Float64Array.from(floor), l = Float64Array.from(section);
-    addSmall(h, DEC - 1, DEC); borrowFix(h); addSmall(l, DEC - 1, DEC); borrowFix(l);
-    mulAddSmall(h, A, Math.floor(slot / B), DEC); mulAddSmall(l, B, slot % B, DEC);
-    const [x, y] = convertPair(h, l, DEC, B95);
-    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^HALF
-    const t = new Uint8Array(CHARS); unpack(x, t, 0); unpack(y, t, HALF);
+
+  // Divide h*P+l by Q=P+d without a general large division.
+  // l-d*h = c*P+r, so rank = (h+c)*Q + r-c*d.
+  // The remainder is below 2Q and needs at most one correction.
+  function splitRank(h, l) {
+    let c = combine(l, h, -d);
+    let carry = mulAddSmall(l, 1, -c * d, B95);
+    if (carry && l.some((v, i) => i ? v !== 0 : v >= d)) {
+      addSmall(l, -d, B95); carry--; c++;
+    }
+    const high = new Float64Array(N95 + 1), offset = new Float64Array(N95 + 1);
+    high.set(h); addSmall(high, c, B95);
+    const a = divSmall(high, A, B95);
+    offset.set(l); offset[N95] = carry + a; addSmall(offset, a * d, B95);
+    const slot = divSmall(offset, slots, B95);
+    return { high, offset, slot };
+  }
+  function coordinate(x) {
+    const a = Uint16Array.from(x.subarray(0, NDEC));
+    addSmall(a, 1, DEC);
+    return a;
+  }
+  function locate(text) {
+    const t = text.slice(); shuffle(t);
+    const { high, offset, slot } = splitRank(pack(t, 0), pack(t, HALF));
+    const [f, s] = convertPair(high, offset, B95, DEC);
+    return { floor: coordinate(f), section: coordinate(s), slot };
+  }
+  function read(floor, section, slot) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= slots) return null;
+    const f = Float64Array.from(floor), s = Float64Array.from(section);
+    addSmall(f, -1, DEC); addSmall(s, -1, DEC);
+    if (mulAddSmall(f, A, 0, DEC) || mulAddSmall(s, slots, slot, DEC)) return null;
+    const [h, l] = convertPair(f, s, DEC, B95);
+    // Reassemble floor₀*A*(P+d) + section₀*slots + slot.
+    // Reject a section past the wall instead of aliasing the next floor.
+    if (h[N95] || l[N95 + 1] || l[N95] > A) return null;
+    if (l[N95] === A && (l[0] + l[1] * B95 >= floorStep || l.subarray(2, N95).some(Boolean))) return null;
+    const carry = combine(l, h, d);
+    if (mulAddSmall(h.subarray(0, N95), 1, carry + l[N95], B95)) return null;
+    const t = new Uint8Array(CHARS); unpack(h, t, 0); unpack(l, t, HALF);
     unshuffle(t);
     return t;
   }
-  // x + 9999 − 10000 = x − 1 : take one off limb 1 upward
-  function borrowFix(x) { for (let i = 1; i < x.length; i++) { if (x[i] > 0) { x[i]--; return; } x[i] = DEC - 1; } }
-
-  // how many floors and sections exist: ceil(95^HALF / 38) and / 2856
   function extent() {
-    const m = new Float64Array(N95).fill(B95 - 1);            // 95^HALF − 1
-    const [h, l] = convertPair(m, m, B95, DEC);
-    divSmall(h, A, DEC); divSmall(l, B, DEC); addSmall(h, 1, DEC); addSmall(l, 1, DEC);
-    return { floors: Uint16Array.from(h.subarray(0, NDEC)), sections: Uint16Array.from(l.subarray(0, NDEC)) };
+    const max = new Float64Array(N95).fill(B95 - 1);
+    // P² = (P-d)Q + d². Split the final rank into full floors and
+    // the remaining sections, sharing one radix conversion for all limits.
+    const full = new Float64Array(N95 + 1); full.set(max);
+    const [f, width] = convertPair(full, full, B95, DEC);
+    addSmall(f, 1 - d, DEC);
+    const a = divSmall(f, A, DEC);
+    const top = width.slice();
+    mulAddSmall(top, a, a * (d + 1) + d * d - 1, DEC);
+    divSmall(top, slots, DEC);
+    divSmall(width, B, DEC);
+    return { floors: coordinate(f), sections: coordinate(width), topSections: coordinate(top) };
   }
-  return { locate, read, extent, shuffle, unshuffle, NDEC, CHARS, err: () => maxErr };
+  return { locate, read, extent, shuffle, unshuffle, preview, spineRank, shiftRank,
+    floorStep, slots, lastSlots, NDEC, CHARS, err: () => maxErr };
 }

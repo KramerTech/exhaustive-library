@@ -17,7 +17,10 @@ const CELLS = 1800, ND = Math.floor(floorLog) + 1, LOOP = Math.ceil(ND / CELLS);
 const KF = 330, KM = 11, VIEW = 1600;               // storeys drawn, storeys furnished, half-length drawn
 const TEXW = 2048, TEXH = Math.ceil(ND / TEXW);
 
+const spine = makeEngine(pages);
 const U = {
+  uSpine: { value: new Int32Array(4) },
+  uTopEnd: { value: 0 },
   uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSecIndex: { value: 0 }, uTop: { value: ND - 1 },
   uLight: { value: 1 }, uI: { value: new THREE.Vector2(-9e9, 9e9) }, uX: { value: new THREE.Vector2(-9e9, 9e9) },
   uBlurX: { value: 0 }, uWarp: { value: 0 }, uSmear: { value: 0 }, uFlowX: { value: 0 }, uStreak: { value: 0 }, uTime: { value: 0 }, uHue: { value: 0 }, uFlow: { value: 0 },
@@ -42,6 +45,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 #define VIEW ${f(VIEW)}
 uniform float uLight, uBlurX, uSmear, uWarp, uFlowX, uStreak, uTime, uHue, uFlow, uNear;
 uniform vec2 uI, uX;
+uniform int uTopEnd; // signed offset to the last occupied section on the top floor
 uniform int uFloorLow, uSecLow, uSecIndex, uTop;
 `;
 const FRAG = COMMON + /* glsl */`
@@ -136,6 +140,28 @@ void main(){
 const wallMat = mat(STRIP_VS, /* glsl */`
 in vec3 vL,vN,vRel; flat in ivec2 vF; flat in int vK;
 uniform usampler2D uDigits; uniform sampler2D uGlyph; uniform vec3 uHovA,uHovB;
+uniform ivec4 uSpine;
+// Rank modulo 95^12 as three base-95^4 digits, least significant first.
+int spineChar(int df, int ds, int slot, int ci) {
+  const int M = 81450625;
+  int lo=uSpine.x+df*${spine.floorStep}+ds*${spine.slots}+slot+M;
+  int mid=uSpine.y+lo/M-1+M;
+  int hi=(uSpine.z+mid/M-1+M)%M;
+  lo%=M; mid%=M;
+  uint context=uint((hi/9025)*9025+mid%9025);
+  uvec2 ab=uvec2((hi%9025)*9025+mid/9025,lo);
+  for(int r=5; r>=0; --r) {
+    bool odd = (r&1)!=0;
+    uint x = (odd ? ab.x : ab.y) ^ (context*0x9e3779b9u) ^ uint(${pages*8}+r);
+    x = (x^(x>>16u))*0x7feb352du;
+    x = (x^(x>>15u))*0x846ca68bu;
+    uint delta = (x^(x>>16u)) % uint(M);
+    if(odd) ab.y = (ab.y + uint(M) - delta) % uint(M);
+    else ab.x = (ab.x + uint(M) - delta) % uint(M);
+  }
+  const uint place[4] = uint[4](857375u,9025u,95u,1u);
+  return 32 + int(((ci<4 ? ab.x : ab.y) / place[ci%4]) % 95u);
+}
 const vec3 WOOD=vec3(.115,.066,.040), PLASTER=vec3(.60,.61,.53), INK=vec3(.030,.052,.055);
 vec3 hide(float r){ int i=int(r*9.);                      // binding cloth
   return i==0?vec3(.20,.045,.040):i==1?vec3(.035,.075,.14):i==2?vec3(.05,.115,.075):i==3?vec3(.27,.165,.075):i==4?vec3(.055,.048,.045):i==5?vec3(.33,.27,.17):i==6?vec3(.13,.05,.10):i==7?vec3(.10,.13,.13):vec3(.24,.10,.03); }
@@ -143,6 +169,11 @@ float glyph(int ch,vec2 q,vec2 gx,vec2 gy){ int k=ch-32; vec2 o=vec2(k&15,k>>4);
 int digitAt(int p){                                         // p counts from the ones place
   if(p<8){ int v=uFloorLow+vF.x; v=((v%100000000)+100000000)%100000000; for(int i=0;i<p;i++) v/=10; return v%10; }
   return int(texelFetch(uDigits,ivec2(p%${TEXW},p/${TEXW}),0).r); }
+bool hasBook(int section, int slot) {
+  return vF.x!=int(uI.y) || section<uTopEnd || (section==uTopEnd && slot<${spine.lastSlots});
+}
+// Keep the number strip above the clock rim (2.72 m) in both rendering paths.
+const float NUMBER_BASE=2.93, RULE_BOTTOM=2.79, RULE_TOP=3.41;
 // colour of the wall averaged over the distance covered while the shutter is open
 vec3 smeared(float X,float y,float fx,float fy){
   float top=BASE+8.*PITCH, R0=X-SH; vec3 c;
@@ -151,13 +182,19 @@ vec3 smeared(float X,float y,float fx,float fy){
     float ys=mod(y-BASE,PITCH), v=(ys-IN1)/.2413, wd=(y<BASE||y>top)?1.:max(pulse(y-BASE,PITCH,IN1,fy),UPR/BAY), e=max(fy/.2413,.01);
     float far=smoothstep(.02,.08,fy), band=max(1.-smoothstep(.01,.01+e,abs(v-.085)),1.-smoothstep(.01,.01+e,abs(v-.915)));
     vec3 book=vec3(.128,.092,.070)*mix(mix(.42,1.,smoothstep(PITCH,PITCH-.10,ys))*(1.+.7*band)*(v>1.?.25:1.),.8,far);
+    if(vF.x==int(uI.y) && int(floor(X/LS))>=uTopEnd){
+      float x=mod(X,LS);
+      int shelf=int(clamp(floor((y-BASE)/PITCH),0.,7.)), pos=int(clamp((mod(x,BAY)-UPR)/BW,0.,56.));
+      int slot=(vF.y>0 ? ${PER_SIDE} : 0)+int(x/BAY)*456+shelf*57+pos;
+      if(!hasBook(int(floor(X/LS)),slot)) book=WOOD*.30;
+    }
     c=mix(book,WOOD*1.15,wd);
     vec3 pl=y<.12?WOOD:PLASTER*.96; float h=sqrt(max(.9025-(y-1.70)*(y-1.70),0.));
     c=mix(c,pl,COV(0.,REST));
     if(y<2.5) c+=(vec3(.50,.45,.36)-pl)*COV(.15,2.75); if(y<2.15) c+=(vec3(.42,.36,.27)-pl)*COV(6.3,7.5); if(y<2.05) c+=(vec3(.05,.115,.115)-pl)*COV(9.9,11.3);
     if(y>.75&&y<2.35) c+=(vec3(.85,.83,.72)-pl)*COV(7.85,9.35); if(h>0.) c+=(vec3(.90,.88,.78)-pl)*COV(4.3-h,4.3+h);
-  } else { float v=(y-2.74)/(2.*LS/${CELLS}.); c=mix(PLASTER*.96,INK,.27*smoothstep(.08,.2,v)*smoothstep(.95,.8,v)); 
-    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22))); }
+  } else { float v=(y-NUMBER_BASE)/(2.*LS/${CELLS}.); c=mix(PLASTER*.96,INK,.27*smoothstep(.08,.2,v)*smoothstep(.95,.8,v));
+    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_BOTTOM)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_TOP))); }
   return c; }
 void main(){
   float X=vL.x, y=vL.y, fx=fwidth(X)+uBlurX, fy=fwidth(y), side=float(vF.y);
@@ -168,38 +205,54 @@ void main(){
     float cU=pulse(xs,BAY,UPR,fx), cB=y<BASE?1.:pulse(y-BASE,PITCH,IN1,fy); if(y>top) cB=1.;
     float w=max(cU,cB);
     // look into the recess: 3.5 cm to the spines, flush if this book is the one pulled forward
-    vec2 per=V.xy/max(V.z,.05); vec2 q=vec2(xb,ys)+per*.035*step(fx,.03);
+    vec2 per=V.xy/max(V.z,.05); vec2 q=vec2(xb,ys)+per*.035;
     int pos=int(clamp(floor((q.x-UPR)/BW),0.,56.));
     bool hov=int(uHovA.x)==vF.x&&int(uHovA.y)==vF.y&&int(uHovA.z)==int(sec)&&int(uHovB.x)==int(bay)&&int(uHovB.y)==int(sh);
     int flushPos=int(floor((xb-UPR)/BW)); bool me=hov&&flushPos==int(uHovB.z)&&ys>IN1&&ys<IN1+.2413&&xb>UPR;
     if(me){ q=vec2(xb,ys); pos=flushPos; }
     uvec3 id=uvec3(uint(((uFloorLow+vF.x)+100000000)%100000000)*2u+uint(vF.y>0),uint(uSecLow+int(sec)+1000000),uint(int(bay)*456+int(sh)*57+pos));
-    vec3 R=rnd(id), R2=rnd(id+uvec3(0,0,900000));
+    int slot=int(id.z)+(vF.y>0 ? ${PER_SIDE} : 0);
     float fu=(q.x-UPR)/BW-float(pos), v=(q.y-IN1)/.2413;
-    vec3 book=hide(R.x); book=mix(vec3(dot(book,vec3(.3,.55,.15))),book,.82)*(.62+.5*R.y);
-    float det=1.-smoothstep(.10,.55,fx/BW);
-    float nx=(fu-.5)*1.5; float shade=mix(.80,sqrt(max(1.-nx*nx,0.))*1.06*smoothstep(0.,.07,fu)*smoothstep(1.,.93,fu),det);
-    float gilt=0.;
-    if(det>0.){
-      float e=max(fy/.2413,.004), b1=.06+.05*R2.x, b2=.20+.1*R2.y;
-      #define BAND(c0) (1.-smoothstep(.006,.006+e,abs(v-(c0))))
-      gilt=max(BAND(b1),BAND(1.-b1)); if(R2.z>.35) gilt=max(gilt,max(BAND(b2),BAND(1.-b2)));
-      float lv=(v-.36)/.42;                                    // six stamped characters down the spine
-      vec2 cell=vec2(lv*6.,fu); vec2 g1=vec2(dFdx(y),0.),t=vec2(0);
-      if(lv>0.&&lv<1.){ int ci=5-int(cell.x); vec3 rc=rnd(id+uvec3(ci+1,77,0));
-        vec2 gq=vec2(1.-fract(cell.x),side>0.?1.-fu:fu); gq=vec2(gq.x*.8+.1,gq.y*1.15-.07);
-        vec2 gs=vec2(6./.42/.2413/16.*fy,1./BW/6.*fx);
-        if(gq.y>0.&&gq.y<1.) gilt=max(gilt,glyph(33+int(rc.x*94.),vec2(gq.x,gq.y),vec2(gs.x,0.),vec2(0.,gs.y))); }
-      float grain=.86+.28*n2(vec2(q.x*900.,q.y*700.+R.z*99.))*(1.-smoothstep(.0004,.002,fx)); book*=grain;
-      gilt*=det;
+    vec3 book;
+    if(hasBook(int(sec),slot)){
+      vec3 R=rnd(id), R2=rnd(id+uvec3(0,0,900000));
+      book=hide(R.x); book=mix(vec3(dot(book,vec3(.3,.55,.15))),book,.82)*(.62+.5*R.y);
+      float det=1.-smoothstep(.10,.55,fx/BW);
+      float nx=(fu-.5)*1.5; float shade=mix(.80,sqrt(max(1.-nx*nx,0.))*1.06*smoothstep(0.,.07,fu)*smoothstep(1.,.93,fu),det);
+      float gilt=0.;
+      if(det>0.){
+        float e=max(fy/.2413,.004), b1=.06+.05*R2.x;
+        #define BAND(c0) (1.-smoothstep(.006,.006+e,abs(v-(c0))))
+        gilt=max(BAND(b1),BAND(1.-b1));
+        // Eight characters at the original spacing, centered between the bands.
+        const float pitch=.07;
+        float cell=(.78-v)/pitch;
+        if(cell>=0.&&cell<8.&&uSpine.x>=0){ int ci=int(cell);
+          vec2 gq=vec2(fract(cell),side>0.?1.-fu:fu); gq=vec2(gq.x*.8+.1,gq.y*1.15-.07);
+          vec2 gs=vec2(fy/pitch/.2413/16.,1./BW/6.*fx);
+          if(gq.y>0.&&gq.y<1.) gilt=max(gilt,glyph(spineChar(vF.x,int(sec),slot,ci),gq,vec2(gs.x,0.),vec2(0.,gs.y))); }
+        // Fade grain to its mean so disabling detail does not change brightness.
+        float grain=n2(vec2(q.x*900.,q.y*700.+R.z*99.));
+        book*=1.+.28*(grain-.5)*(1.-smoothstep(.0004,.002,fx));
+        gilt*=det;
+      }
+      book=mix(book,vec3(.122,.088,.068)*(.82+.36*rnd(uvec3(id.x,id.y,uint(int(bay)*8+int(sh))+5000000u)).x),smoothstep(.9,3.2,fx/BW)*.85);
+      book=mix(book*shade,vec3(.62,.47,.22)*(.6+.4*shade),gilt*(.45+.55*R.z));
+      if(v>1.) book=mix(book*.3,vec3(.012),det);                  // gap above the books
+    } else {
+      // Continuous recessed wood, without seams at individual book positions.
+      float grain=n2(vec2(X*3.,y*95.));
+      float edge=min(min(q.x-UPR,BAY-q.x),q.y-IN1);
+      book=WOOD*(.24+.14*grain)*mix(.45,1.,smoothstep(0.,.04,edge));
     }
-    book=mix(book,vec3(.122,.088,.068)*(.82+.36*rnd(uvec3(id.x,id.y,uint(int(bay)*8+int(sh))+5000000u)).x),smoothstep(.9,3.2,fx/BW)*.85);
-    book=mix(book*shade,vec3(.62,.47,.22)*(.6+.4*shade),gilt*(.45+.55*R.z));
-    if(v>1.) book=mix(book*.3,vec3(.012),det);                  // gap above the books
     float inner=mix(.42,1.,smoothstep(PITCH,PITCH-.10,q.y));    // shadow of the shelf above
-    if(q.x<UPR||q.x>BAY||q.y<IN1||q.y>PITCH) { book=WOOD*.55; inner=.8; }
+    // Filter the recessed shelf edge as it shrinks below a pixel.
+    vec2 halfPixel=.5*max(vec2(fx,fy),vec2(.00001));
+    vec2 edge=min(q-vec2(UPR,IN1),vec2(BAY,PITCH)-q);
+    vec2 coverage=smoothstep(-halfPixel,halfPixel,edge);
+    book=mix(WOOD*.44,book*inner,coverage.x*coverage.y);
     float wood=.8+.4*n2(vec2(X*(cB>cU?3.:70.),y*(cB>cU?90.:4.)))*(1.-smoothstep(.02,.1,fx));
-    c=mix(book*inner,WOOD*wood*1.25,w);
+    c=mix(book,WOOD*wood*1.25,w);
     c=lit(c,y,WALK,N)*1.35;
     if(me){ c=c*1.9+vec3(.10,.065,.02); float ed=min(min(fu,1.-fu)*BW,min(v,1.-v)*.2413); c=mix(vec3(1.5,1.02,.38),c,smoothstep(.0012,.0012+fx+.0006,ed)); }
   } else {
@@ -207,16 +260,16 @@ void main(){
     float mot=n2(vec2(X*1.7,y*1.7))*.10+n2(vec2(X*9.,y*9.))*.05; c=PLASTER*(.90+mot);
     if(rest){
       bool near=uBlurX<.25&&abs(vF.x)<=${KM}&&abs(sec-floor(cameraPosition.x/LS+.5-SH/LS))<1.5;
-      bool stair=r>.15&&r<2.75&&y<2.5, door=r>6.3&&r<7.5&&y<2.15;
+      bool stair=r>(float(vF.x)==uI.y?1.45:.15)&&r<2.75&&y<2.5, door=r>6.3&&r<7.5&&y<2.15;
       if((stair||door)&&near) discard;
       if((stair||door)&&bl<=0.){ c=door?vec3(1.1,.85,.55):vec3(.55,.50,.40); c*=.35+.65*y/2.3; c*=mix(.25,1.,uLight); outColor=vec4(finish(c,vRel,.3),1.); return; }
       if(!near){ float dc=length(vec2(r-4.3,y-1.70)); c=mix(vec3(1.1,1.08,.98),c,smoothstep(.95,.95+fx,dc)); if(r>7.85&&r<9.35&&y>.75&&y<2.35) c=vec3(.85,.83,.72); if(r>9.9&&r<11.3&&y<2.05) c=vec3(.06,.13,.13); }
       float trim=0.; if(r>0.&&r<2.9&&y<2.65) trim=1.; if(r>6.18&&r<7.62&&y<2.27) trim=1.; c=mix(c,vec3(.10,.17,.16),trim);
       if(y<.12) c=WOOD;
     } else if(y<top+.14) c=WOOD*1.5*(.8+.4*step(top+.09,y));
-    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22)));
+    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_BOTTOM)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_TOP)));
     // the storey number, one digit per cell
-    const float CW=LS/${CELLS}.; float v=(y-2.74)/(2.*CW);
+    const float CW=LS/${CELLS}.; float v=(y-NUMBER_BASE)/(2.*CW);
     float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSecIndex+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
     float u=cont-float(cell); if(side>0.){ g=${CELLS * LOOP}-1-g; u=1.-u; }
     vec2 gx=vec2(fx/CW*.5/16.,0.), gy=vec2(0.,fy/(2.*CW)/6.);
@@ -244,11 +297,12 @@ const boxes = [], signs = [];
   b(0, .15, 0, H, .01, 5.3, P, 1); b(2.75, 2.95, 0, H, .01, 5.3, P, 1); b(0, 2.95, 0, H, 5.1, 5.3, P, 1);
   b(.15, 2.75, 2.5, TOP - .01, .01, .16, P, 1);   // stops below the next storey's threshold
   b(.15, 2.75, -SLAB, 0, 0, .32, W, 1);
-  b(.15, 2.75, H / 2 - .16, H / 2, 3.9, 5.1, W, 1); b(1.0, 1.9, H / 2 + 2.3, H / 2 + 2.42, 5.02, 5.1, LAMP, 1);
+  // The flight and its rails belong to the storey they rise from.
+  b(.15, 2.75, H / 2 - .16, H / 2, 3.9, 5.1, W, -1); b(1.0, 1.9, H / 2 + 2.3, H / 2 + 2.42, 5.02, 5.1, LAMP, -1);
   for (let k = 0; k < 12; k++) {
     const d0 = .3 + .3 * k, ya = (k + 1) * rise, yb = H - (k + 1) * rise, c = k & 1 ? W : [.135, .08, .05];
-    b(.15, 1.45, ya - .17, ya, d0, d0 + .32, c, 1); b(1.45, 2.75, yb - .17, yb, d0, d0 + .32, c, 1);
-    if (k % 3 == 1) { b(1.41, 1.44, ya, ya + .84, d0 + .13, d0 + .16, T, 1); b(1.46, 1.49, yb, yb + .84, d0 + .13, d0 + .16, T, 1); }
+    b(.15, 1.45, ya - .17, ya, d0, d0 + .32, c, -1); b(1.45, 2.75, yb - .17, yb, d0, d0 + .32, c, -1);
+    if (k % 3 == 1) { b(1.41, 1.44, ya, ya + .84, d0 + .13, d0 + .16, T, -1); b(1.46, 1.49, yb, yb + .84, d0 + .13, d0 + .16, T, -1); }
   }
   // rooms behind the wall
   b(2.95, 5.85, -SLAB, 0, .0, 6.8, TILE, 2); b(5.85, 11.93, -SLAB, 0, .0, 6.8, [.16, .10, .065], 3);
@@ -287,7 +341,10 @@ in vec3 iM; in vec4 aCol; in vec2 aUv; out vec3 vL,vN,vRel; out vec4 vC; out vec
 void main(){
   vL=position; vN=normal; vC=aCol; vUv=aUv; vM=ivec3(iM); float s=iM.z+uSecRel;
   vec3 w=vec3(s*LS+SH+position.x,position.y+iM.x*H,iM.y*(EDGE+WALK+position.z)); vRel=w-cameraPosition;
-  gl_Position=(uBlurX>=.25||iM.x<uI.x||iM.x>uI.y||s*LS<uX.x-1.||s*LS+LS>uX.y+1.)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);
+  bool topFloor=iM.x==uI.y;
+  bool hiddenStair=aCol.a==-1. && topFloor;
+  if(aCol.a<0.) vC.a=1.;
+  gl_Position=(hiddenStair||uBlurX>=.25||iM.x<uI.x||iM.x>uI.y||s*LS<uX.x-1.||s*LS+LS>uX.y+1.)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);
   gl_Position.z+=gl_Position.w*(aUv.x+aUv.y>0.?-5e-6:aCol.a<.5?-2.5e-6:2.5e-6);
 }`.replace('in vec3 iM;', 'uniform float uSecRel; in vec3 iM;');
 U.uSecRel = { value: 0 };
@@ -325,8 +382,8 @@ function moduleGeo() {
     face([at(a, .93, -.08), at(b, .93, -.08), at(b, 1.02, -.08), at(a, 1.02, -.08)], [0, 0, -1], T, 0); face([at(a, 1.02, -.08), at(b, 1.02, -.08), at(b, 1.02, 0), at(a, 1.02, 0)], o, T, 0); face([at(a, .93, -.08), at(b, .93, -.08), at(b, .93, -.04), at(a, .93, -.04)], o.map(v => -v), T, 0); }
   for (const [r0, r1, ya, yb] of [[1.40, 1.45, .92, H / 2 + .92], [1.45, 1.50, H + .85, H / 2 + .85]]) {        // sloped handrails
     const q = (r, d, up) => [r, (d < 1 ? ya : yb) + up, d < 1 ? .3 : 3.9], w = .06;
-    face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 2, 0), q(r0, 2, 0)], [0, 1, 0], T, 1); face([q(r0, 0, -w), q(r1, 0, -w), q(r1, 2, -w), q(r0, 2, -w)], [0, -1, 0], T, 1);
-    face([q(r0, 0, 0), q(r0, 0, -w), q(r0, 2, -w), q(r0, 2, 0)], [-1, 0, 0], T, 1); face([q(r1, 0, 0), q(r1, 0, -w), q(r1, 2, -w), q(r1, 2, 0)], [1, 0, 0], T, 1); face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 0, -w), q(r0, 0, -w)], [0, 0, -1], T, 1);
+    face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 2, 0), q(r0, 2, 0)], [0, 1, 0], T, -1); face([q(r0, 0, -w), q(r1, 0, -w), q(r1, 2, -w), q(r0, 2, -w)], [0, -1, 0], T, -1);
+    face([q(r0, 0, 0), q(r0, 0, -w), q(r0, 2, -w), q(r0, 2, 0)], [-1, 0, 0], T, -1); face([q(r1, 0, 0), q(r1, 0, -w), q(r1, 2, -w), q(r1, 2, 0)], [1, 0, 0], T, -1); face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 0, -w), q(r0, 0, -w)], [0, 0, -1], T, -1);
   }
   return geoOf(p, n, c, null, ix);
 }
@@ -430,27 +487,68 @@ function glyphAtlas(font, digitFont) {
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t;
 }
 const NOTICE = [
-  `This building holds one copy of every book that can be typed: ${pages} page${pages === 1 ? "" : "s"}, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.`,
-  'One book tells the story of your own life from beginning to end without a single mistake. Post it in the slot below and you may go home.',
-  'The kiosk will make anything you can name to eat or drink. There is no limit and no bill.',
-  'Lights go out at 22:00 and come back at 06:00.',
-  'Injuries are cleared overnight. This includes the fatal ones.',
-  'Books left out will be back on their shelves by morning.',
-  'Stairs, beds and showers repeat every 300 yards. The next one is the same as this one.',
-  'There are no bridges. To reach the other side, use the ground floor.',
-  'The library is finite. Please do not take this as encouragement.'];
+  'This Hell is based upon a short story by Jorge Luis Borges from your world called “The Library of Babel.” Here you will find all the books that can possibly be written. When you are ready to leave, find the book describing your earthly life story (without errors, e.g., in spelling, grammar, etc.) and submit the story through the slot below this sign. If the story is accepted, you will be admitted into a glorious heaven filled with wonders and joys beyond your imagination. During your stay you may be interested in reading a book on Zoroastrianism. By special arrangement, there is one on every floor. The other books are randomized. The food kiosk will provide whatever you would like to eat. Just ask for it. We would ask that you please follow a few simple rules during your stay in Hell:',
+  'Please be kind. Treat others as you would like to be treated. Failure to do this will bring unhappiness and misery to you and your fellow citizens.',
+  'Do not get discouraged. Remember nothing lasts forever. Someday this will be a distant memory.',
+  'Please leave towels on the floor if you wish them to be cleaned. Hang up those you wish to use again.',
+  'Books not in your possession will be returned to their original place on the stacks every night. A book will be considered in your possession if you are touching it.',
+  'If you are killed you will be restored to life on the following day. Please try to avoid death as much as possible.',
+  'All contracts, bonds, commitments, covenants, pledges, and promises entered into prior to your entering Hell are null and void. This includes, but is not limited to: debt, marriage, natural births and adoptions, requirements of citizenship, military obligations, student loans, etc.',
+  'Remember you are never really alone. Although it may feel like it for very long stretches of time.',
+  'Please don’t write on, mark, or mar library materials. Although repairs are made nightly, we would like to keep repairs to a minimum.',
+  'Lastly, you are here to learn something. Don’t try to figure out what it is. This can be frustrating and unproductive.',
+  'We hope you enjoy your stay here. We have done all we can to make your stay a pleasant and instructive one.'
+];
+
+function drawNotice(g, display, body) {
+  g.save();
+  g.translate(1024, 0);
+  g.fillStyle = '#EDE7D2';
+  g.fillRect(0, 0, 1024, 1093);
+  g.fillStyle = '#142725';
+  g.font = `60px ${display}`;
+  g.fillText('Welcome to Hell.', 40, 78);
+  g.fillRect(40, 98, 944, 4);
+
+  // Fit the actual loaded typeface, including when local fallback fonts are used.
+  for (let size = 26; size >= 12; size--) {
+    const font = `500 ${size}px ${body}`, leading = Math.ceil(size * 1.24);
+    g.font = font;
+    let y = 122 + size;
+    const rows = [];
+    NOTICE.forEach((paragraph, i) => {
+      const rule = i > 0 && i < NOTICE.length - 1;
+      const x = rule ? 78 : 40;
+      if (rule) rows.push({ text: i + '.', x: 40, y, number: true });
+      let line = '';
+      for (const word of paragraph.split(' ')) {
+        const next = line ? line + ' ' + word : word;
+        if (g.measureText(next).width <= 984 - x) line = next;
+        else {
+          rows.push({ text: line, x, y });
+          y += leading;
+          line = word;
+        }
+      }
+      rows.push({ text: line, x, y });
+      y += leading + 9;
+    });
+    if (y - leading > 1060) continue;
+    for (const row of rows) {
+      g.font = row.number ? `700 ${size}px ${body}` : font;
+      g.fillStyle = row.number ? '#855710' : '#142725';
+      g.fillText(row.text, row.x, row.y);
+    }
+    break;
+  }
+  g.restore();
+}
 function signAtlas(display, body) {
   const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d');
-  g.fillStyle = '#EDE7D2'; g.fillRect(1024, 0, 1024, 1093); g.fillStyle = '#142725'; g.textBaseline = 'alphabetic';
-  g.font = `74px ${display}`; g.fillText('Notes for your stay', 1080, 112); g.fillRect(1080, 140, 912, 5);
-  let y = 194;
-  NOTICE.forEach((t, i) => {
-    g.font = `600 32px ${body}`; g.fillStyle = '#9A6A17'; g.fillText(i + 1, 1080, y); g.fillStyle = '#142725'; g.font = `500 32px ${body}`;
-    let line = ''; for (const w of t.split(' ')) { if (g.measureText(line + w).width > 850) { g.fillText(line, 1130, y); y += 40; line = ''; } line += w + ' '; } g.fillText(line, 1130, y); y += 56;
-  });
+  drawNotice(g, display, body);
   g.fillStyle = '#06201F'; g.fillRect(0, 1024, 512, 571); g.fillStyle = '#F2C262'; g.font = `68px ${display}`; g.fillText('Hungry?', 40, 1130); g.font = `500 38px ${body}`; g.fillStyle = '#BFE3DA'; g.fillText('Ask for anything.', 40, 1200); g.fillText('Press E', 40, 1540);
   g.strokeStyle = '#F2C262'; g.lineWidth = 8; g.beginPath(); g.arc(256, 1370, 80, 0, Math.PI); g.closePath(); g.stroke(); for (const dx of [-30, 0, 30]) { g.beginPath(); g.moveTo(256 + dx, 1345); g.quadraticCurveTo(240 + dx, 1315, 256 + dx, 1285); g.stroke(); }
-  for (const [t, yy, h] of [['Beds and showers', 1600, 158], ['Stairs, up and down', 1762, 123]]) { g.fillStyle = '#17332F'; g.fillRect(0, yy, 960, h); g.fillStyle = '#F6DFA6'; g.font = `${h * .56}px ${display}`; g.textAlign = 'center'; g.fillText(t, 480, yy + h * .69); g.textAlign = 'left'; }
+  for (const [t, yy, h] of [['Beds and showers', 1600, 158], ['Stairs', 1762, 123]]) { g.fillStyle = '#17332F'; g.fillRect(0, yy, 960, h); g.fillStyle = '#F6DFA6'; g.font = `${h * .56}px ${display}`; g.textAlign = 'center'; g.fillText(t, 480, yy + h * .69); g.textAlign = 'left'; }
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8;
   t.clock = (secs, l1, l2) => {
     g.clearRect(0, 0, 1024, 1024); g.save(); g.translate(512, 512); g.fillStyle = '#F1EDDD'; g.beginPath(); g.arc(0, 0, 511, 0, 7); g.fill();

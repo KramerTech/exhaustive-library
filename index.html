@@ -16,12 +16,19 @@ html,body { height:100%; margin:0; overflow:hidden; background:var(--ink); color
 #view { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; }
 #hud { position:fixed; inset:0; pointer-events:none; padding:16px; display:grid; grid-template:auto 1fr auto / minmax(0,1fr) auto; gap:12px; }
 .card { background:color-mix(in srgb,var(--ink) 82%,transparent); border-radius:6px; padding:10px 14px; }
-#addr { justify-self:start; max-width:100%; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; align-items:baseline; }
+#addr { justify-self:start; max-width:100%; }
+#addr dl { margin:0; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; align-items:baseline; }
+#progress { display:flex; flex-wrap:wrap; gap:3px 18px; border-top:1px solid var(--line); margin-top:7px; padding-top:6px; font-size:13px; color:var(--sage); }
+#progress b { font:500 13px var(--mono); color:var(--brass); }
 #addr dt, dl dt { color:var(--sage); font-size:13px; } #addr dd, dl dd { margin:0; min-width:0; }
 .num { font:500 15px/1.5 var(--mono); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 .num i { font:400 12px var(--body); color:var(--sage); margin:0 7px; padding:1px 7px; border:1px solid var(--line); border-radius:9px; white-space:nowrap; }
 .num .a { color:var(--brass); } .num .z { opacity:.38; }
-#btns { display:flex; gap:8px; align-items:start; justify-content:end; flex-wrap:wrap; pointer-events:auto; }
+#btns { display:grid; align-content:start; gap:7px; }
+#btns > div { display:flex; gap:7px; align-items:center; justify-content:end; flex-wrap:wrap; }
+#btns button { pointer-events:auto; }
+#jumps { font-size:13px; color:var(--sage); text-shadow:0 1px 3px var(--ink); }
+#jumps button { padding:7px 11px; font-size:13px; }
 button { font:500 14px/1 var(--body); color:var(--bone); background:var(--pane); border:1px solid var(--line); border-radius:6px; padding:10px 13px; cursor:pointer; }
 button:hover { border-color:var(--sage); } button.primary { background:var(--brass); color:var(--ink); border-color:var(--brass); font-weight:600; } button:disabled { opacity:.5; cursor:wait; }
 :focus-visible { outline:2px solid var(--brass); outline-offset:2px; }
@@ -39,26 +46,132 @@ sup { font-size:.74em; line-height:0; }
 .panel { position:fixed; z-index:4; background:var(--pane); border:1px solid var(--line); border-radius:8px; padding:20px 22px; max-height:calc(100% - 32px); overflow:auto; }
 .panel h1,.panel h2 { font:400 25px/1.2 var(--display); margin:0 0 8px; text-wrap:balance; } .panel h1 { font-size:34px; } .panel p { margin:0 0 12px; max-width:62ch; }
 .close { float:right; margin:-4px -6px 0 12px; }
+#helpClose { width:32px; height:32px; padding:0; font:22px/1 var(--body); }
+#help .keys { margin-bottom:0; }
 #help { left:50%; top:50%; transform:translate(-50%,-50%); width:min(600px,calc(100% - 32px)); } .keys { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:7px 22px; margin:0 0 18px; padding:0; list-style:none; } .keys li { display:flex; gap:10px; align-items:baseline; } .keys kbd { white-space:nowrap; }
 #find { right:16px; top:16px; width:min(520px,calc(100% - 32px)); } textarea,input[type=text],input[type=number] { width:100%; font:400 14px/1.45 var(--mono); color:var(--bone); background:var(--ink); border:1px solid var(--line); border-radius:6px; padding:10px; } textarea { min-height:92px; resize:vertical; }
 fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; flex-wrap:wrap; } legend { color:var(--sage); font-size:13px; padding:0; margin-bottom:4px; } .row { display:flex; gap:8px; flex-wrap:wrap; }
 #result > .row { margin-top:16px; } #result dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:7px 14px; margin:16px 0 12px; } #result small { color:var(--sage); font-size:13px; } #result b { color:var(--brass); font-weight:600; } #result ul { margin:0 0 12px; padding-left:18px; } #result li { margin-bottom:5px; } #result p { margin-top:12px; }
 #kiosk { left:50%; top:50%; transform:translate(-50%,-50%); width:min(400px,calc(100% - 32px)); } #kform { display:flex; gap:8px; }
-#reader { --fs:min(11.5px,calc((100vh - 170px)/53),calc((100vw - 76px)/49)); right:24px; top:50%; transform:translateY(-50%); background:#24302F; border:1px solid #46605A; border-radius:18px; padding:14px 18px 12px; box-shadow:0 18px 60px #0009; overflow:visible; }
+#reader { --fs:min(11.5px,calc((100vh - 170px)/53),calc((100vw - 76px)/49)); left:50%; top:50%; transform:translate(-50%,-50%); width:max-content; background:#24302F; border:1px solid #46605A; border-radius:18px; padding:14px 18px 12px; box-shadow:0 18px 60px #0009; overflow:visible; }
 #reader header,#reader footer { display:flex; align-items:center; gap:10px; justify-content:space-between; } #rwhere { font-size:13px; color:var(--bone); } #reader button { padding:7px 11px; } .close { flex:none; } #reader .close { float:none; margin:0; }
 #page { margin:10px 0; padding:14px 16px; background:var(--paper); color:var(--paperink); border-radius:3px; font:400 var(--fs)/1.3 var(--mono); white-space:pre; width:calc(80ch + 32px); height:calc(var(--fs)*52 + 28px); overflow:hidden; } #page mark { background:#E9B949; color:#1B1E1F; }
 #rfoot { flex:1; height:3px; border-radius:2px; background:linear-gradient(90deg,var(--brass) calc(var(--p,0)*100%),#46605A 0); } #pnum { width:64px; padding:5px 6px; text-align:right; } #reader label { font-size:13px; white-space:nowrap; }
 #nogl { position:fixed; inset:0; display:grid; place-items:center; padding:24px; background:var(--ink); z-index:9; }
-@media (max-width:820px) { #hud { grid-template:auto auto 1fr auto / 1fr; } #btns { justify-content:start; } #bottom { grid-row:4; grid-template-columns:minmax(0,1fr) auto; } #time { grid-column:1/-1; grid-row:2; } .ticks span:nth-child(even) { display:none; } #reader { right:50%; transform:translate(50%,-50%); } #toast { bottom:250px; } }
+@media (max-width:820px) { #hud { grid-template:auto auto 1fr auto / 1fr; } #btns > div { justify-content:start; } #bottom { grid-row:4; grid-template-columns:minmax(0,1fr) auto; } #time { grid-column:1/-1; grid-row:2; } .ticks span:nth-child(even) { display:none; } #toast { bottom:250px; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+/* Guided fall */
+.touring :is(#btns,#bottom,#cross,#hint,#fade,#toast,.panel) { display:none !important; }
+.touring #view { pointer-events:none; }
+#tour { position:fixed; inset:0; display:flex; justify-content:center; align-items:center; padding:12px; background:radial-gradient(ellipse at center,#0312104d,transparent 74%); z-index:7; }
+#tourCard { position:relative; isolation:isolate; display:grid; grid-template-rows:32px minmax(0,1fr) 17px 64px 56px; width:min(560px,100%); height:min(536px,calc(100svh - 32px)); outline:none; overflow:hidden; overscroll-behavior:contain; border-radius:16px; border:1px solid #afc4af52; padding:20px 24px 23px; background:linear-gradient(145deg,#173430fa,#0a1e1dfc); box-shadow:0 24px 90px #0008; }
+#tour header,#tourReadings,:is(#tourNext,#tourBook) { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#tour header { color:var(--brass); font:600 11px var(--mono); text-transform:uppercase; letter-spacing:1.5px; }
+#tourStage::before { content:'↓'; font:18px var(--body); margin-right:9px; }
+#tourClose { background:transparent; color:var(--bone); border-color:#ffffff29; border-radius:50%; padding:0; height:32px; width:32px; font:22px/1 var(--body); }
+#tourClose:hover { background:#ffffff15; }
+#tourCopy { min-height:0; overflow:auto; overflow-anchor:none; overscroll-behavior:contain; padding:12px 0; }
+#tourTitle { font:400 clamp(23px,2vw,27px)/1.13 var(--display); margin:0 0 12px; text-wrap:balance; }
+#tourStory,#tourExtra { font:400 15px/1.55 var(--body); margin:0; overflow-wrap:anywhere; }
+#tourExtra:not(:empty) { margin-top:1em; }
+#tourDigits { color:var(--brass); font:500 12px/1.1 var(--mono); word-break:break-all; }
+#tourDigits:not(:empty) { margin-top:12px; }
+#tourDigits.dense { font-size:9px; }
+#tourTrack { height:3px; background:#41625b; border-radius:3px; margin:0 0 14px; overflow:hidden; }
+#tourFill { height:100%; background:var(--brass); }
+#tourReadings { margin-bottom:18px; align-items:flex-start; font-size:12px; color:var(--sage); }
+#tourReadings div:last-child { text-align:right; }
+#tourReadings strong { display:block; color:var(--bone); font:500 15px/1.35 var(--mono); font-variant-numeric:tabular-nums; margin-top:4px; }
+:is(#tourNext,#tourBook) { width:100%; background:var(--brass); color:var(--ink); padding:14px 16px; min-height:56px; justify-content:center; flex-wrap:wrap; border:none; border-radius:9px; font-size:15px; }
+:is(#tourNext,#tourBook):hover:enabled { background:#ffda82; }
+
+:is(#tourNext,#tourBook):disabled { opacity:1; cursor:default; color:#f4d793; background:#25433c; }
+
+#tourFactor { font:600 16px/1.14 var(--mono); overflow-wrap:anywhere; white-space:normal; }
+#tourFactor:empty { display:none; }
+@media(max-width:1050px), (max-height:760px) {
+  .touring #addr { padding:6px 10px; }
+  .touring #addr .num { font-size:11px; }
+  .touring #progress { margin-top:3px; padding-top:3px; }
+  #tourCard { height:min(536px,calc(100svh - 205px)); padding:12px 16px 16px; }
+}
+@media(max-width:740px) {
+  #tour { padding:10px; }
+  #tourCard { grid-template-rows:32px minmax(0,1fr) 13px 56px 56px; }
+  #tourStory,#tourExtra { font-size:14px; line-height:1.45; }
+  #tourTitle { font-size:22px; margin-bottom:8px; }
+  #tourReadings strong { font-size:12px; }
+  :is(#tourNext,#tourBook) { padding:6px 10px; gap:4px 8px; font-size:14px; }
+  #tourFactor { font-size:14px; }
+  #tourDigits { font-size:10px; }
+  #tourDigits.dense { font-size:clamp(7px,1.85vw,9px); }
+  .touring #hud { padding:10px; }
+  .touring #addr .num i { font-size:10px; margin:0 3px; }
+}
+@media(max-height:570px) {
+  #tourCard { height:calc(100svh - 24px); grid-template-rows:32px minmax(0,1fr) 8px 50px 56px; }
+  .touring #addr { max-width:38vw; }
+}
+
+#floorMap { grid-column:1; grid-row:2; place-self:start; pointer-events:auto; padding:9px; display:grid; gap:7px;
+  --mapSize:min(216px,calc(50svh - 182px)); font:11px var(--mono); color:var(--bone); }
+.paneled #floorMap { display:none; }
+#floorCodeTitle { grid-column:1/-1; }
+#floorCodeTitle, #digitCaption { font:600 13px/16px var(--body); color:var(--sage); }
+#digitKey { width:var(--mapSize); display:flex; text-align:center; overflow:hidden; border-radius:3px; font-weight:bold; line-height:16px; }
+#digitKey span { flex:1; }
+.digitGrid { width:var(--mapSize); margin-inline:auto; position:relative; }
+.digitGrid canvas { display:block; width:100%; image-rendering:pixelated; cursor:crosshair; }
+.digitGrid i { position:absolute; aspect-ratio:1; pointer-events:none;
+  box-shadow:0 0 0 1px black,0 0 0 3px white,0 0 0 4px #000c; }
+#digitDetail { position:relative; width:var(--mapSize); }
+#digitDetail hr { border:0; background:var(--line); height:1px; margin:0 0 7px; }
+#digitCaption { display:block; margin-bottom:6px; font-size:clamp(9px,calc(var(--mapSize) / 10),13px); }
+@media(max-width:820px) {
+  body:not(.touring) #floorMap { grid-row:3; --mapSize:min(180px,calc(50svh - 227px)); }
+}
+.touring #floorMap { pointer-events:none; --mapSize:min(216px,calc(50svh - 116px),calc(50vw - 320px)); }
+@media(max-width:960px) and (min-height:571px) {
+  .touring #floorMap { --mapSize:min(126px,17svh); grid-template-columns:auto auto; grid-row:2; gap:6px 12px; }
+  .touring #digitDetail { grid-column:2; grid-row:2/4; }
+  .touring #digitDetail hr { position:absolute; left:-6px; width:1px; height:100%; margin:0; }
+  .touring #tour { padding-top:calc(194px + min(126px,17svh)); }
+  .touring #tourCard { height:min(536px,100%); }
+}
+@media(max-height:570px) {
+  .touring #tour { padding-left:41vw; }
+  .touring #floorMap { --mapSize:min(35vw,calc(50svh - 102px)); grid-row:2; font-size:9px; }
+  body:not(.touring) #floorMap { --mapSize:96px; grid-template-columns:auto auto; }
+  body:not(.touring) #digitDetail { grid-column:2; grid-row:2/4; }
+  body:not(.touring) #digitDetail hr { position:absolute; left:-4px; width:1px; height:100%; margin:0; }
+}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 </head>
 <body>
 <canvas id="view" aria-label="First-person view of the library"></canvas>
 <div id="hud">
-  <dl id="addr" class="card"><dt>Floor</dt><dd id="floor" class="num"></dd><dt>Section</dt><dd id="section" class="num"></dd></dl>
-  <div id="btns"><button id="findb">Find a book</button><button id="diveb">Fall to the bottom (10 min)</button><button id="helpb">Help</button></div>
+  <div id="addr" class="card">
+    <dl><dt>Floor</dt><dd id="floor" class="num"></dd><dt>Section</dt><dd id="section" class="num"></dd></dl>
+    <div id="progress"><b id="side"></b><span><b id="upPct">…</b> Up</span><span><b id="endPct">…</b> Along</span></div>
+  </div>
+  <div id="floorMap" class="card" role="group" aria-label="Floor digits, most significant first">
+    <div id="floorCodeTitle">Floor Code</div>
+    <div id="digitKey"></div>
+    <div class="digitGrid"><canvas id="digitOverview" aria-label="First digit of each floor subcode"></canvas><i hidden></i></div>
+    <div id="digitDetail" hidden>
+      <hr>
+      <span id="digitCaption"></span>
+      <div class="digitGrid"><canvas id="digitZoom" aria-label="Individual floor digits"></canvas><i hidden></i></div>
+    </div>
+  </div>
+  <div id="btns">
+    <div><button id="findb">Find a book</button><button id="diveb" disabled>How big is this library?</button><button id="helpb">Help</button></div>
+    <div id="jumps" role="group" aria-label="Teleport to">
+      <span>Teleport to</span>
+      <button disabled>Top</button><button disabled>Bottom</button><button disabled>Start</button><button disabled>End</button>
+    </div>
+  </div>
   <div id="bottom">
     <div id="persp" class="card"></div>
     <div id="time" class="card"><div class="top"><span id="speed"></span><span id="fellrow"></span><span>Time <span id="scale"></span></span></div>
@@ -68,11 +181,29 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   </div>
 </div>
 <div id="cross"></div><div id="hint"></div>
-<section id="help" class="panel"><h1>The Exhaustive Library</h1>
+<section id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
+  <div id="tourCard" tabindex="-1">
+    <header><span id="tourStage"></span><button id="tourClose" aria-label="Return to my place" title="Return to my place (Esc)">×</button></header>
+    <div id="tourCopy">
+      <div aria-live="polite" aria-atomic="false"><h2 id="tourTitle"></h2><p id="tourStory"></p><p id="tourExtra"></p></div>
+      <div id="tourDigits"></div>
+    </div>
+    <div id="tourTrack"><div id="tourFill"></div></div>
+    <div id="tourReadings">
+      <div><span id="tourCount"></span><strong id="tourSpeed"></strong></div>
+      <div><span id="tourMetric"></span><strong id="tourValue"></strong></div>
+    </div>
+    <button id="tourNext" aria-describedby="tourDigits"><span id="tourAction"></span><span id="tourFactor"></span><span id="tourSuffix"></span></button>
+    <button id="tourBook" hidden>Read about my fall</button>
+  </div>
+</section>
+<section id="help" class="panel" hidden>
+  <button id="helpClose" class="close" aria-label="Close help" title="Close help (Esc)">×</button>
+  <h1>The Exhaustive Library</h1>
   <p>Every book that can be typed is on a shelf here: <span id="lengthLabel"></span> each, 95 characters to choose from. The building is finite, square, and about 10<sup id="sizeExponent"></sup> light-years on a side. You are somewhere in the middle.</p>
   <form class="row" style="margin-bottom:16px"><label>Pages per book (1–410) <input id="pages" name="pages" type="number" required min="1" max="410" style="width:76px"></label><button>Apply &amp; reload</button></form>
-  <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
-  <button id="enter" class="primary">Walk in</button></section>
+  <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run, <kbd>C</kbd> crouch</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
+</section>
 <section id="find" class="panel" hidden><button class="close">Close</button><h2>Find a book</h2><p>Type anything. The book that contains it already has a shelf.</p>
   <textarea id="q" aria-label="Text to find" spellcheck="false" placeholder="It was a dark and stormy night"></textarea>
   <fieldset><legend>Fill the rest of the book with</legend><label><input type="radio" name="pad" id="pad1" value="spaces" checked> blank pages</label><label><input type="radio" name="pad" id="pad2" value="random"> random text after it</label><label><input type="radio" name="pad" id="pad3" value="inside"> random text around it</label></fieldset>
@@ -89,10 +220,11 @@ import * as THREE from 'three';
    At maximum size a book is 410 pages × 40 lines × 80 chars = 1,312,000 symbols over 95
    printable ASCII characters, so there are 95^1,312,000 of them.
 
-     text  ──Feistel shuffle──▶  hi | lo      (each 656,000 base-95 digits)
-     hi = floor₀·38   + a                     floor   = floor₀ + 1
-     lo = section₀·2856 + b                   section = section₀ + 1
-     slot = a·2856 + b   (0 … 108,527)        side / bay / shelf / position
+   P = 95^HALF, Q = P rounded up to a multiple of 2856.
+   The shuffled text is a single rank h·P + l, stored in row-major order:
+     rank = floor₀·38·Q + section₀·108528 + slot.
+   All floors have the same length. topSections counts the occupied sections
+   on the top floor, including the last partially filled one.
 
    38 × 2856 = 108,528 = 2 sides × 119 bays × 8 shelves × 57 books, so the map
    text ⇄ place is exactly one-to-one: nothing is stored, nothing collides.
@@ -217,9 +349,8 @@ function makeEngine(pages = 410) {
   function mulAddSmall(x, m, a, b) { let c = a; for (let i = 0; i < x.length; i++) { const v = x[i] * m + c; c = Math.floor(v / b); x[i] = v - c * b; } return c; }
   function addSmall(x, a, b) { for (let i = 0; a && i < x.length; i++) { let v = x[i] + a; a = Math.floor(v / b); x[i] = v - a * b; } }
 
-  /* ── the reversible shuffle: a 6-round Feistel network over Z95 ──
-     Each round hashes one half into a 128-bit seed and adds the resulting
-     keystream to the other half. Change one letter and every digit moves. */
+  // Each half ends in four title digits. Hash them with the body, but
+  // leave them unchanged until the separate title permutation below.
   function keystream(half, round, fn) {
     let a = 0x9E3779B9 ^ round, b = 0x243F6A88, c = 0xB7E15162, d = 0xDEADBEEF ^ (round * 0x01000193);
     for (let i = 0; i < HALF; i += 4) {
@@ -231,53 +362,176 @@ function makeEngine(pages = 410) {
     }
     const next = () => { const t = (a + b | 0) + d | 0; d = d + 1 | 0; a = b ^ b >>> 9; b = c + (c << 3) | 0; c = c << 21 | c >>> 11; c = c + t | 0; return t >>> 0; };
     for (let i = 0; i < 16; i++) next();
-    for (let i = 0; i < HALF; i += 4) {
+    for (let i = 0; i < HALF - 4; i += 4) {
       let r = next();
       for (let k = 0; k < 4; k++) { const q = Math.floor(r / 95); fn(i + k, r - q * 95); r = q; }
     }
   }
   const ROUNDS = 6;
+  // Swap the opening eight symbols into the low four digits of each half.
+  function swapTitle(t) {
+    for (let i = 0; i < 8; i++) {
+      const j = (i < 4 ? HALF : CHARS) - 4 + i % 4;
+      const tmp = t[i]; t[i] = t[j]; t[j] = tmp;
+    }
+  }
+  // The next two digits per half and the page count vary the permutation.
+  // Match spineChar in world.js using exact unsigned 32-bit operations.
+  const M = 95 ** 4, slots = A * B;
+  function powerMod(mod) {
+    let r = 1;
+    for (let n = HALF, p = 95; n; n >>= 1, p = p * p % mod)
+      if (n & 1) r = r * p % mod;
+    return r;
+  }
+  const d = (B - powerMod(B)) % B, floorStep = A * d;
+  const lastSlots = powerMod(slots) ** 2 % slots || slots;
+  function title(h, l, reverse, out, left, right) {
+    const context = Math.floor(h / M) * B95 + Math.floor(l / M);
+    let a = h % M, b = l % M;
+    for (let i = 0; i < ROUNDS; i++) {
+      const r = reverse ? ROUNDS - 1 - i : i;
+      let x = (r & 1 ? a : b) ^ Math.imul(context, 0x9e3779b9) ^ (pages * 8 + r);
+      x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+      x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+      const delta = ((x ^ (x >>> 16)) >>> 0) % M;
+      const add = reverse ? M - delta : delta;
+      if (r & 1) b = (b + add) % M;
+      else a = (a + add) % M;
+    }
+    for (let i = 3; i >= 0; i--) {
+      out[left + i] = a % 95; out[right + i] = b % 95;
+      a = Math.floor(a / 95); b = Math.floor(b / 95);
+    }
+    return out;
+  }
+  function tail(t, end) {
+    let n = 0;
+    for (let i = end - 6; i < end; i++) n = n * 95 + t[i];
+    return n;
+  }
+  // Keep the twelve digits needed by title() at the very end of the rank.
+  function swapTails(t) {
+    for (let i = 0; i < 6; i++) {
+      const a = HALF - 6 + i, b = CHARS - 12 + i;
+      const tmp = t[a]; t[a] = t[b]; t[b] = tmp;
+    }
+  }
+
+  // Three base-M digits of rank. P vanishes modulo M³, so a whole
+  // floor contributes just 38*d. Even the largest products fit exactly.
+  function shiftRank(r, delta) {
+    for (let i = 0; i < 3; i++) {
+      const x = r[i] + delta;
+      delta = Math.floor(x / M);
+      r[i] = x - delta * M;
+    }
+    return r;
+  }
+  function spineRank(floor, section) {
+    const r = [0, 0, 0];
+    for (let i = floor.length - 1; i >= 0; i--) {
+      let c = floor[i] * floorStep + section[i] * slots;
+      for (let j = 0; j < 3; j++) {
+        const x = r[j] * DEC + c;
+        c = Math.floor(x / M); r[j] = x - c * M;
+      }
+    }
+    return shiftRank(r, -floorStep - slots);
+  }
+  function preview(rank, slot) {
+    const [lo, mid, hi] = shiftRank(rank.slice(), slot);
+    return title(hi * B95 + Math.floor(mid / B95), (mid % B95) * M + lo,
+      true, new Uint8Array(8), 0, 4);
+  }
   function shuffle(t) {
+    swapTitle(t);
     const L = t.subarray(0, HALF), R = t.subarray(HALF);
     for (let r = 0; r < ROUNDS; r++) { const [x, y] = r & 1 ? [L, R] : [R, L]; keystream(x, r, (i, k) => { const v = y[i] + k; y[i] = v >= 95 ? v - 95 : v; }); }
+    title(tail(t, HALF), tail(t, CHARS), false, t, HALF - 4, CHARS - 4);
+    swapTails(t);
   }
   function unshuffle(t) {
+    swapTails(t);
+    title(tail(t, HALF), tail(t, CHARS), true, t, HALF - 4, CHARS - 4);
     const L = t.subarray(0, HALF), R = t.subarray(HALF);
     for (let r = ROUNDS - 1; r >= 0; r--) { const [x, y] = r & 1 ? [L, R] : [R, L]; keystream(x, r, (i, k) => { const v = y[i] - k; y[i] = v < 0 ? v + 95 : v; }); }
+    swapTitle(t);
   }
 
   // symbols (most significant first) ⇄ base-9025 limbs (least significant first)
   const pack = (t, o) => { const x = new Float64Array(N95); for (let i = 0; i < N95; i++) { const p = o + HALF - 2 - 2 * i; x[i] = t[p] * 95 + t[p + 1]; } return x; };
   const unpack = (x, t, o) => { for (let i = 0; i < N95; i++) { const p = o + HALF - 2 - 2 * i, q = Math.floor(x[i] / 95); t[p] = q; t[p + 1] = x[i] - q * 95; } };
 
-  function locate(text) {                         // Uint8Array of 0..94 → place
-    const t = text.slice(); shuffle(t);
-    const [h, l] = convertPair(pack(t, 0), pack(t, HALF), B95, DEC);
-    const a = divSmall(h, A, DEC), b = divSmall(l, B, DEC);
-    addSmall(h, 1, DEC); addSmall(l, 1, DEC);
-    return { floor: Uint16Array.from(h.subarray(0, NDEC)), section: Uint16Array.from(l.subarray(0, NDEC)), slot: a * B + b };
+  // Add m*y to x in base 9025 and return the signed carry at P.
+  function combine(x, y, m) {
+    let c = 0;
+    for (let i = 0; i < N95; i++) {
+      const v = x[i] + m * y[i] + c;
+      c = Math.floor(v / B95); x[i] = v - c * B95;
+    }
+    return c;
   }
-  function read(floor, section, slot) {           // place → Uint8Array, or null off the end
-    const h = Float64Array.from(floor), l = Float64Array.from(section);
-    addSmall(h, DEC - 1, DEC); borrowFix(h); addSmall(l, DEC - 1, DEC); borrowFix(l);
-    mulAddSmall(h, A, Math.floor(slot / B), DEC); mulAddSmall(l, B, slot % B, DEC);
-    const [x, y] = convertPair(h, l, DEC, B95);
-    for (const z of [x, y]) for (let i = N95; i < z.length; i++) if (z[i]) return null;   // past 95^HALF
-    const t = new Uint8Array(CHARS); unpack(x, t, 0); unpack(y, t, HALF);
+
+  // Divide h*P+l by Q=P+d without a general large division.
+  // l-d*h = c*P+r, so rank = (h+c)*Q + r-c*d.
+  // The remainder is below 2Q and needs at most one correction.
+  function splitRank(h, l) {
+    let c = combine(l, h, -d);
+    let carry = mulAddSmall(l, 1, -c * d, B95);
+    if (carry && l.some((v, i) => i ? v !== 0 : v >= d)) {
+      addSmall(l, -d, B95); carry--; c++;
+    }
+    const high = new Float64Array(N95 + 1), offset = new Float64Array(N95 + 1);
+    high.set(h); addSmall(high, c, B95);
+    const a = divSmall(high, A, B95);
+    offset.set(l); offset[N95] = carry + a; addSmall(offset, a * d, B95);
+    const slot = divSmall(offset, slots, B95);
+    return { high, offset, slot };
+  }
+  function coordinate(x) {
+    const a = Uint16Array.from(x.subarray(0, NDEC));
+    addSmall(a, 1, DEC);
+    return a;
+  }
+  function locate(text) {
+    const t = text.slice(); shuffle(t);
+    const { high, offset, slot } = splitRank(pack(t, 0), pack(t, HALF));
+    const [f, s] = convertPair(high, offset, B95, DEC);
+    return { floor: coordinate(f), section: coordinate(s), slot };
+  }
+  function read(floor, section, slot) {
+    if (!Number.isInteger(slot) || slot < 0 || slot >= slots) return null;
+    const f = Float64Array.from(floor), s = Float64Array.from(section);
+    addSmall(f, -1, DEC); addSmall(s, -1, DEC);
+    if (mulAddSmall(f, A, 0, DEC) || mulAddSmall(s, slots, slot, DEC)) return null;
+    const [h, l] = convertPair(f, s, DEC, B95);
+    // Reassemble floor₀*A*(P+d) + section₀*slots + slot.
+    // Reject a section past the wall instead of aliasing the next floor.
+    if (h[N95] || l[N95 + 1] || l[N95] > A) return null;
+    if (l[N95] === A && (l[0] + l[1] * B95 >= floorStep || l.subarray(2, N95).some(Boolean))) return null;
+    const carry = combine(l, h, d);
+    if (mulAddSmall(h.subarray(0, N95), 1, carry + l[N95], B95)) return null;
+    const t = new Uint8Array(CHARS); unpack(h, t, 0); unpack(l, t, HALF);
     unshuffle(t);
     return t;
   }
-  // x + 9999 − 10000 = x − 1 : take one off limb 1 upward
-  function borrowFix(x) { for (let i = 1; i < x.length; i++) { if (x[i] > 0) { x[i]--; return; } x[i] = DEC - 1; } }
-
-  // how many floors and sections exist: ceil(95^HALF / 38) and / 2856
   function extent() {
-    const m = new Float64Array(N95).fill(B95 - 1);            // 95^HALF − 1
-    const [h, l] = convertPair(m, m, B95, DEC);
-    divSmall(h, A, DEC); divSmall(l, B, DEC); addSmall(h, 1, DEC); addSmall(l, 1, DEC);
-    return { floors: Uint16Array.from(h.subarray(0, NDEC)), sections: Uint16Array.from(l.subarray(0, NDEC)) };
+    const max = new Float64Array(N95).fill(B95 - 1);
+    // P² = (P-d)Q + d². Split the final rank into full floors and
+    // the remaining sections, sharing one radix conversion for all limits.
+    const full = new Float64Array(N95 + 1); full.set(max);
+    const [f, width] = convertPair(full, full, B95, DEC);
+    addSmall(f, 1 - d, DEC);
+    const a = divSmall(f, A, DEC);
+    const top = width.slice();
+    mulAddSmall(top, a, a * (d + 1) + d * d - 1, DEC);
+    divSmall(top, slots, DEC);
+    divSmall(width, B, DEC);
+    return { floors: coordinate(f), sections: coordinate(width), topSections: coordinate(top) };
   }
-  return { locate, read, extent, shuffle, unshuffle, NDEC, CHARS, err: () => maxErr };
+  return { locate, read, extent, shuffle, unshuffle, preview, spineRank, shiftRank,
+    floorStep, slots, lastSlots, NDEC, CHARS, err: () => maxErr };
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -306,8 +560,12 @@ class Big {
   log() { const t = this.top(); let v = 0; for (let i = t; i > t - 5; i--) v = v * 10000 + (i >= 0 ? this.a[i] : 0); return v ? Math.log10(v) + (t - 4) * 4 : -Infinity; }
   small() { return this.top() > 2 ? Infinity : this.a[0] + this.a[1] * 1e4 + this.a[2] * 1e8; }
   cmp(b) { for (let i = this.a.length - 1; i >= 0; i--) if (this.a[i] !== b.a[i]) return this.a[i] < b.a[i] ? -1 : 1; return 0; }
-  add(v, q = 0) {                               // add signed integer v·10000^q, |v| < 9e15
-    for (let i = q; v !== 0 && i < this.a.length; i++) { const s = this.a[i] + v, c = Math.floor(s / 10000); this.a[i] = s - c * 10000; v = c; if (i > this.t && this.a[i]) this.t = i; }
+  add(v, q = 0) {
+    for (let i = q; v !== 0 && i < this.a.length; i++) {
+      const s = this.a[i] + v, c = Math.floor(s / 10000), next = s - c * 10000;
+      this.a[i] = next; v = c;
+      if (i > this.t && next) this.t = i;
+    }
     return v;                                   // nonzero = ran off the end
   }
   addLog(L, sign) {                             // add ±10^L
@@ -365,7 +623,10 @@ const CELLS = 1800, ND = Math.floor(floorLog) + 1, LOOP = Math.ceil(ND / CELLS);
 const KF = 330, KM = 11, VIEW = 1600;               // storeys drawn, storeys furnished, half-length drawn
 const TEXW = 2048, TEXH = Math.ceil(ND / TEXW);
 
+const spine = makeEngine(pages);
 const U = {
+  uSpine: { value: new Int32Array(4) },
+  uTopEnd: { value: 0 },
   uFloorLow: { value: 0 }, uSecLow: { value: 0 }, uSecIndex: { value: 0 }, uTop: { value: ND - 1 },
   uLight: { value: 1 }, uI: { value: new THREE.Vector2(-9e9, 9e9) }, uX: { value: new THREE.Vector2(-9e9, 9e9) },
   uBlurX: { value: 0 }, uWarp: { value: 0 }, uSmear: { value: 0 }, uFlowX: { value: 0 }, uStreak: { value: 0 }, uTime: { value: 0 }, uHue: { value: 0 }, uFlow: { value: 0 },
@@ -390,6 +651,7 @@ precision highp float; precision highp int; precision highp usampler2D;
 #define VIEW ${f(VIEW)}
 uniform float uLight, uBlurX, uSmear, uWarp, uFlowX, uStreak, uTime, uHue, uFlow, uNear;
 uniform vec2 uI, uX;
+uniform int uTopEnd; // signed offset to the last occupied section on the top floor
 uniform int uFloorLow, uSecLow, uSecIndex, uTop;
 `;
 const FRAG = COMMON + /* glsl */`
@@ -484,6 +746,28 @@ void main(){
 const wallMat = mat(STRIP_VS, /* glsl */`
 in vec3 vL,vN,vRel; flat in ivec2 vF; flat in int vK;
 uniform usampler2D uDigits; uniform sampler2D uGlyph; uniform vec3 uHovA,uHovB;
+uniform ivec4 uSpine;
+// Rank modulo 95^12 as three base-95^4 digits, least significant first.
+int spineChar(int df, int ds, int slot, int ci) {
+  const int M = 81450625;
+  int lo=uSpine.x+df*${spine.floorStep}+ds*${spine.slots}+slot+M;
+  int mid=uSpine.y+lo/M-1+M;
+  int hi=(uSpine.z+mid/M-1+M)%M;
+  lo%=M; mid%=M;
+  uint context=uint((hi/9025)*9025+mid%9025);
+  uvec2 ab=uvec2((hi%9025)*9025+mid/9025,lo);
+  for(int r=5; r>=0; --r) {
+    bool odd = (r&1)!=0;
+    uint x = (odd ? ab.x : ab.y) ^ (context*0x9e3779b9u) ^ uint(${pages*8}+r);
+    x = (x^(x>>16u))*0x7feb352du;
+    x = (x^(x>>15u))*0x846ca68bu;
+    uint delta = (x^(x>>16u)) % uint(M);
+    if(odd) ab.y = (ab.y + uint(M) - delta) % uint(M);
+    else ab.x = (ab.x + uint(M) - delta) % uint(M);
+  }
+  const uint place[4] = uint[4](857375u,9025u,95u,1u);
+  return 32 + int(((ci<4 ? ab.x : ab.y) / place[ci%4]) % 95u);
+}
 const vec3 WOOD=vec3(.115,.066,.040), PLASTER=vec3(.60,.61,.53), INK=vec3(.030,.052,.055);
 vec3 hide(float r){ int i=int(r*9.);                      // binding cloth
   return i==0?vec3(.20,.045,.040):i==1?vec3(.035,.075,.14):i==2?vec3(.05,.115,.075):i==3?vec3(.27,.165,.075):i==4?vec3(.055,.048,.045):i==5?vec3(.33,.27,.17):i==6?vec3(.13,.05,.10):i==7?vec3(.10,.13,.13):vec3(.24,.10,.03); }
@@ -491,6 +775,11 @@ float glyph(int ch,vec2 q,vec2 gx,vec2 gy){ int k=ch-32; vec2 o=vec2(k&15,k>>4);
 int digitAt(int p){                                         // p counts from the ones place
   if(p<8){ int v=uFloorLow+vF.x; v=((v%100000000)+100000000)%100000000; for(int i=0;i<p;i++) v/=10; return v%10; }
   return int(texelFetch(uDigits,ivec2(p%${TEXW},p/${TEXW}),0).r); }
+bool hasBook(int section, int slot) {
+  return vF.x!=int(uI.y) || section<uTopEnd || (section==uTopEnd && slot<${spine.lastSlots});
+}
+// Keep the number strip above the clock rim (2.72 m) in both rendering paths.
+const float NUMBER_BASE=2.93, RULE_BOTTOM=2.79, RULE_TOP=3.41;
 // colour of the wall averaged over the distance covered while the shutter is open
 vec3 smeared(float X,float y,float fx,float fy){
   float top=BASE+8.*PITCH, R0=X-SH; vec3 c;
@@ -499,13 +788,19 @@ vec3 smeared(float X,float y,float fx,float fy){
     float ys=mod(y-BASE,PITCH), v=(ys-IN1)/.2413, wd=(y<BASE||y>top)?1.:max(pulse(y-BASE,PITCH,IN1,fy),UPR/BAY), e=max(fy/.2413,.01);
     float far=smoothstep(.02,.08,fy), band=max(1.-smoothstep(.01,.01+e,abs(v-.085)),1.-smoothstep(.01,.01+e,abs(v-.915)));
     vec3 book=vec3(.128,.092,.070)*mix(mix(.42,1.,smoothstep(PITCH,PITCH-.10,ys))*(1.+.7*band)*(v>1.?.25:1.),.8,far);
+    if(vF.x==int(uI.y) && int(floor(X/LS))>=uTopEnd){
+      float x=mod(X,LS);
+      int shelf=int(clamp(floor((y-BASE)/PITCH),0.,7.)), pos=int(clamp((mod(x,BAY)-UPR)/BW,0.,56.));
+      int slot=(vF.y>0 ? ${PER_SIDE} : 0)+int(x/BAY)*456+shelf*57+pos;
+      if(!hasBook(int(floor(X/LS)),slot)) book=WOOD*.30;
+    }
     c=mix(book,WOOD*1.15,wd);
     vec3 pl=y<.12?WOOD:PLASTER*.96; float h=sqrt(max(.9025-(y-1.70)*(y-1.70),0.));
     c=mix(c,pl,COV(0.,REST));
     if(y<2.5) c+=(vec3(.50,.45,.36)-pl)*COV(.15,2.75); if(y<2.15) c+=(vec3(.42,.36,.27)-pl)*COV(6.3,7.5); if(y<2.05) c+=(vec3(.05,.115,.115)-pl)*COV(9.9,11.3);
     if(y>.75&&y<2.35) c+=(vec3(.85,.83,.72)-pl)*COV(7.85,9.35); if(h>0.) c+=(vec3(.90,.88,.78)-pl)*COV(4.3-h,4.3+h);
-  } else { float v=(y-2.74)/(2.*LS/${CELLS}.); c=mix(PLASTER*.96,INK,.27*smoothstep(.08,.2,v)*smoothstep(.95,.8,v)); 
-    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22))); }
+  } else { float v=(y-NUMBER_BASE)/(2.*LS/${CELLS}.); c=mix(PLASTER*.96,INK,.27*smoothstep(.08,.2,v)*smoothstep(.95,.8,v));
+    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_BOTTOM)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_TOP))); }
   return c; }
 void main(){
   float X=vL.x, y=vL.y, fx=fwidth(X)+uBlurX, fy=fwidth(y), side=float(vF.y);
@@ -516,38 +811,54 @@ void main(){
     float cU=pulse(xs,BAY,UPR,fx), cB=y<BASE?1.:pulse(y-BASE,PITCH,IN1,fy); if(y>top) cB=1.;
     float w=max(cU,cB);
     // look into the recess: 3.5 cm to the spines, flush if this book is the one pulled forward
-    vec2 per=V.xy/max(V.z,.05); vec2 q=vec2(xb,ys)+per*.035*step(fx,.03);
+    vec2 per=V.xy/max(V.z,.05); vec2 q=vec2(xb,ys)+per*.035;
     int pos=int(clamp(floor((q.x-UPR)/BW),0.,56.));
     bool hov=int(uHovA.x)==vF.x&&int(uHovA.y)==vF.y&&int(uHovA.z)==int(sec)&&int(uHovB.x)==int(bay)&&int(uHovB.y)==int(sh);
     int flushPos=int(floor((xb-UPR)/BW)); bool me=hov&&flushPos==int(uHovB.z)&&ys>IN1&&ys<IN1+.2413&&xb>UPR;
     if(me){ q=vec2(xb,ys); pos=flushPos; }
     uvec3 id=uvec3(uint(((uFloorLow+vF.x)+100000000)%100000000)*2u+uint(vF.y>0),uint(uSecLow+int(sec)+1000000),uint(int(bay)*456+int(sh)*57+pos));
-    vec3 R=rnd(id), R2=rnd(id+uvec3(0,0,900000));
+    int slot=int(id.z)+(vF.y>0 ? ${PER_SIDE} : 0);
     float fu=(q.x-UPR)/BW-float(pos), v=(q.y-IN1)/.2413;
-    vec3 book=hide(R.x); book=mix(vec3(dot(book,vec3(.3,.55,.15))),book,.82)*(.62+.5*R.y);
-    float det=1.-smoothstep(.10,.55,fx/BW);
-    float nx=(fu-.5)*1.5; float shade=mix(.80,sqrt(max(1.-nx*nx,0.))*1.06*smoothstep(0.,.07,fu)*smoothstep(1.,.93,fu),det);
-    float gilt=0.;
-    if(det>0.){
-      float e=max(fy/.2413,.004), b1=.06+.05*R2.x, b2=.20+.1*R2.y;
-      #define BAND(c0) (1.-smoothstep(.006,.006+e,abs(v-(c0))))
-      gilt=max(BAND(b1),BAND(1.-b1)); if(R2.z>.35) gilt=max(gilt,max(BAND(b2),BAND(1.-b2)));
-      float lv=(v-.36)/.42;                                    // six stamped characters down the spine
-      vec2 cell=vec2(lv*6.,fu); vec2 g1=vec2(dFdx(y),0.),t=vec2(0);
-      if(lv>0.&&lv<1.){ int ci=5-int(cell.x); vec3 rc=rnd(id+uvec3(ci+1,77,0));
-        vec2 gq=vec2(1.-fract(cell.x),side>0.?1.-fu:fu); gq=vec2(gq.x*.8+.1,gq.y*1.15-.07);
-        vec2 gs=vec2(6./.42/.2413/16.*fy,1./BW/6.*fx);
-        if(gq.y>0.&&gq.y<1.) gilt=max(gilt,glyph(33+int(rc.x*94.),vec2(gq.x,gq.y),vec2(gs.x,0.),vec2(0.,gs.y))); }
-      float grain=.86+.28*n2(vec2(q.x*900.,q.y*700.+R.z*99.))*(1.-smoothstep(.0004,.002,fx)); book*=grain;
-      gilt*=det;
+    vec3 book;
+    if(hasBook(int(sec),slot)){
+      vec3 R=rnd(id), R2=rnd(id+uvec3(0,0,900000));
+      book=hide(R.x); book=mix(vec3(dot(book,vec3(.3,.55,.15))),book,.82)*(.62+.5*R.y);
+      float det=1.-smoothstep(.10,.55,fx/BW);
+      float nx=(fu-.5)*1.5; float shade=mix(.80,sqrt(max(1.-nx*nx,0.))*1.06*smoothstep(0.,.07,fu)*smoothstep(1.,.93,fu),det);
+      float gilt=0.;
+      if(det>0.){
+        float e=max(fy/.2413,.004), b1=.06+.05*R2.x;
+        #define BAND(c0) (1.-smoothstep(.006,.006+e,abs(v-(c0))))
+        gilt=max(BAND(b1),BAND(1.-b1));
+        // Eight characters at the original spacing, centered between the bands.
+        const float pitch=.07;
+        float cell=(.78-v)/pitch;
+        if(cell>=0.&&cell<8.&&uSpine.x>=0){ int ci=int(cell);
+          vec2 gq=vec2(fract(cell),side>0.?1.-fu:fu); gq=vec2(gq.x*.8+.1,gq.y*1.15-.07);
+          vec2 gs=vec2(fy/pitch/.2413/16.,1./BW/6.*fx);
+          if(gq.y>0.&&gq.y<1.) gilt=max(gilt,glyph(spineChar(vF.x,int(sec),slot,ci),gq,vec2(gs.x,0.),vec2(0.,gs.y))); }
+        // Fade grain to its mean so disabling detail does not change brightness.
+        float grain=n2(vec2(q.x*900.,q.y*700.+R.z*99.));
+        book*=1.+.28*(grain-.5)*(1.-smoothstep(.0004,.002,fx));
+        gilt*=det;
+      }
+      book=mix(book,vec3(.122,.088,.068)*(.82+.36*rnd(uvec3(id.x,id.y,uint(int(bay)*8+int(sh))+5000000u)).x),smoothstep(.9,3.2,fx/BW)*.85);
+      book=mix(book*shade,vec3(.62,.47,.22)*(.6+.4*shade),gilt*(.45+.55*R.z));
+      if(v>1.) book=mix(book*.3,vec3(.012),det);                  // gap above the books
+    } else {
+      // Continuous recessed wood, without seams at individual book positions.
+      float grain=n2(vec2(X*3.,y*95.));
+      float edge=min(min(q.x-UPR,BAY-q.x),q.y-IN1);
+      book=WOOD*(.24+.14*grain)*mix(.45,1.,smoothstep(0.,.04,edge));
     }
-    book=mix(book,vec3(.122,.088,.068)*(.82+.36*rnd(uvec3(id.x,id.y,uint(int(bay)*8+int(sh))+5000000u)).x),smoothstep(.9,3.2,fx/BW)*.85);
-    book=mix(book*shade,vec3(.62,.47,.22)*(.6+.4*shade),gilt*(.45+.55*R.z));
-    if(v>1.) book=mix(book*.3,vec3(.012),det);                  // gap above the books
     float inner=mix(.42,1.,smoothstep(PITCH,PITCH-.10,q.y));    // shadow of the shelf above
-    if(q.x<UPR||q.x>BAY||q.y<IN1||q.y>PITCH) { book=WOOD*.55; inner=.8; }
+    // Filter the recessed shelf edge as it shrinks below a pixel.
+    vec2 halfPixel=.5*max(vec2(fx,fy),vec2(.00001));
+    vec2 edge=min(q-vec2(UPR,IN1),vec2(BAY,PITCH)-q);
+    vec2 coverage=smoothstep(-halfPixel,halfPixel,edge);
+    book=mix(WOOD*.44,book*inner,coverage.x*coverage.y);
     float wood=.8+.4*n2(vec2(X*(cB>cU?3.:70.),y*(cB>cU?90.:4.)))*(1.-smoothstep(.02,.1,fx));
-    c=mix(book*inner,WOOD*wood*1.25,w);
+    c=mix(book,WOOD*wood*1.25,w);
     c=lit(c,y,WALK,N)*1.35;
     if(me){ c=c*1.9+vec3(.10,.065,.02); float ed=min(min(fu,1.-fu)*BW,min(v,1.-v)*.2413); c=mix(vec3(1.5,1.02,.38),c,smoothstep(.0012,.0012+fx+.0006,ed)); }
   } else {
@@ -555,16 +866,16 @@ void main(){
     float mot=n2(vec2(X*1.7,y*1.7))*.10+n2(vec2(X*9.,y*9.))*.05; c=PLASTER*(.90+mot);
     if(rest){
       bool near=uBlurX<.25&&abs(vF.x)<=${KM}&&abs(sec-floor(cameraPosition.x/LS+.5-SH/LS))<1.5;
-      bool stair=r>.15&&r<2.75&&y<2.5, door=r>6.3&&r<7.5&&y<2.15;
+      bool stair=r>(float(vF.x)==uI.y?1.45:.15)&&r<2.75&&y<2.5, door=r>6.3&&r<7.5&&y<2.15;
       if((stair||door)&&near) discard;
       if((stair||door)&&bl<=0.){ c=door?vec3(1.1,.85,.55):vec3(.55,.50,.40); c*=.35+.65*y/2.3; c*=mix(.25,1.,uLight); outColor=vec4(finish(c,vRel,.3),1.); return; }
       if(!near){ float dc=length(vec2(r-4.3,y-1.70)); c=mix(vec3(1.1,1.08,.98),c,smoothstep(.95,.95+fx,dc)); if(r>7.85&&r<9.35&&y>.75&&y<2.35) c=vec3(.85,.83,.72); if(r>9.9&&r<11.3&&y<2.05) c=vec3(.06,.13,.13); }
       float trim=0.; if(r>0.&&r<2.9&&y<2.65) trim=1.; if(r>6.18&&r<7.62&&y<2.27) trim=1.; c=mix(c,vec3(.10,.17,.16),trim);
       if(y<.12) c=WOOD;
     } else if(y<top+.14) c=WOOD*1.5*(.8+.4*step(top+.09,y));
-    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-2.60)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-3.22)));
+    c*=1.-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_BOTTOM)))-.5*(1.-smoothstep(.004,.004+fy,abs(y-RULE_TOP)));
     // the storey number, one digit per cell
-    const float CW=LS/${CELLS}.; float v=(y-2.74)/(2.*CW);
+    const float CW=LS/${CELLS}.; float v=(y-NUMBER_BASE)/(2.*CW);
     float cont=xs/CW; int cell=int(floor(cont)); int g=(((uSecIndex+int(sec))%${LOOP}+${LOOP})%${LOOP})*${CELLS}+cell;
     float u=cont-float(cell); if(side>0.){ g=${CELLS * LOOP}-1-g; u=1.-u; }
     vec2 gx=vec2(fx/CW*.5/16.,0.), gy=vec2(0.,fy/(2.*CW)/6.);
@@ -592,11 +903,12 @@ const boxes = [], signs = [];
   b(0, .15, 0, H, .01, 5.3, P, 1); b(2.75, 2.95, 0, H, .01, 5.3, P, 1); b(0, 2.95, 0, H, 5.1, 5.3, P, 1);
   b(.15, 2.75, 2.5, TOP - .01, .01, .16, P, 1);   // stops below the next storey's threshold
   b(.15, 2.75, -SLAB, 0, 0, .32, W, 1);
-  b(.15, 2.75, H / 2 - .16, H / 2, 3.9, 5.1, W, 1); b(1.0, 1.9, H / 2 + 2.3, H / 2 + 2.42, 5.02, 5.1, LAMP, 1);
+  // The flight and its rails belong to the storey they rise from.
+  b(.15, 2.75, H / 2 - .16, H / 2, 3.9, 5.1, W, -1); b(1.0, 1.9, H / 2 + 2.3, H / 2 + 2.42, 5.02, 5.1, LAMP, -1);
   for (let k = 0; k < 12; k++) {
     const d0 = .3 + .3 * k, ya = (k + 1) * rise, yb = H - (k + 1) * rise, c = k & 1 ? W : [.135, .08, .05];
-    b(.15, 1.45, ya - .17, ya, d0, d0 + .32, c, 1); b(1.45, 2.75, yb - .17, yb, d0, d0 + .32, c, 1);
-    if (k % 3 == 1) { b(1.41, 1.44, ya, ya + .84, d0 + .13, d0 + .16, T, 1); b(1.46, 1.49, yb, yb + .84, d0 + .13, d0 + .16, T, 1); }
+    b(.15, 1.45, ya - .17, ya, d0, d0 + .32, c, -1); b(1.45, 2.75, yb - .17, yb, d0, d0 + .32, c, -1);
+    if (k % 3 == 1) { b(1.41, 1.44, ya, ya + .84, d0 + .13, d0 + .16, T, -1); b(1.46, 1.49, yb, yb + .84, d0 + .13, d0 + .16, T, -1); }
   }
   // rooms behind the wall
   b(2.95, 5.85, -SLAB, 0, .0, 6.8, TILE, 2); b(5.85, 11.93, -SLAB, 0, .0, 6.8, [.16, .10, .065], 3);
@@ -635,7 +947,10 @@ in vec3 iM; in vec4 aCol; in vec2 aUv; out vec3 vL,vN,vRel; out vec4 vC; out vec
 void main(){
   vL=position; vN=normal; vC=aCol; vUv=aUv; vM=ivec3(iM); float s=iM.z+uSecRel;
   vec3 w=vec3(s*LS+SH+position.x,position.y+iM.x*H,iM.y*(EDGE+WALK+position.z)); vRel=w-cameraPosition;
-  gl_Position=(uBlurX>=.25||iM.x<uI.x||iM.x>uI.y||s*LS<uX.x-1.||s*LS+LS>uX.y+1.)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);
+  bool topFloor=iM.x==uI.y;
+  bool hiddenStair=aCol.a==-1. && topFloor;
+  if(aCol.a<0.) vC.a=1.;
+  gl_Position=(hiddenStair||uBlurX>=.25||iM.x<uI.x||iM.x>uI.y||s*LS<uX.x-1.||s*LS+LS>uX.y+1.)?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);
   gl_Position.z+=gl_Position.w*(aUv.x+aUv.y>0.?-5e-6:aCol.a<.5?-2.5e-6:2.5e-6);
 }`.replace('in vec3 iM;', 'uniform float uSecRel; in vec3 iM;');
 U.uSecRel = { value: 0 };
@@ -673,8 +988,8 @@ function moduleGeo() {
     face([at(a, .93, -.08), at(b, .93, -.08), at(b, 1.02, -.08), at(a, 1.02, -.08)], [0, 0, -1], T, 0); face([at(a, 1.02, -.08), at(b, 1.02, -.08), at(b, 1.02, 0), at(a, 1.02, 0)], o, T, 0); face([at(a, .93, -.08), at(b, .93, -.08), at(b, .93, -.04), at(a, .93, -.04)], o.map(v => -v), T, 0); }
   for (const [r0, r1, ya, yb] of [[1.40, 1.45, .92, H / 2 + .92], [1.45, 1.50, H + .85, H / 2 + .85]]) {        // sloped handrails
     const q = (r, d, up) => [r, (d < 1 ? ya : yb) + up, d < 1 ? .3 : 3.9], w = .06;
-    face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 2, 0), q(r0, 2, 0)], [0, 1, 0], T, 1); face([q(r0, 0, -w), q(r1, 0, -w), q(r1, 2, -w), q(r0, 2, -w)], [0, -1, 0], T, 1);
-    face([q(r0, 0, 0), q(r0, 0, -w), q(r0, 2, -w), q(r0, 2, 0)], [-1, 0, 0], T, 1); face([q(r1, 0, 0), q(r1, 0, -w), q(r1, 2, -w), q(r1, 2, 0)], [1, 0, 0], T, 1); face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 0, -w), q(r0, 0, -w)], [0, 0, -1], T, 1);
+    face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 2, 0), q(r0, 2, 0)], [0, 1, 0], T, -1); face([q(r0, 0, -w), q(r1, 0, -w), q(r1, 2, -w), q(r0, 2, -w)], [0, -1, 0], T, -1);
+    face([q(r0, 0, 0), q(r0, 0, -w), q(r0, 2, -w), q(r0, 2, 0)], [-1, 0, 0], T, -1); face([q(r1, 0, 0), q(r1, 0, -w), q(r1, 2, -w), q(r1, 2, 0)], [1, 0, 0], T, -1); face([q(r0, 0, 0), q(r1, 0, 0), q(r1, 0, -w), q(r0, 0, -w)], [0, 0, -1], T, -1);
   }
   return geoOf(p, n, c, null, ix);
 }
@@ -778,27 +1093,68 @@ function glyphAtlas(font, digitFont) {
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; return t;
 }
 const NOTICE = [
-  `This building holds one copy of every book that can be typed: ${pages} page${pages === 1 ? "" : "s"}, 40 lines to a page, 80 characters to a line. Nearly all of it is noise.`,
-  'One book tells the story of your own life from beginning to end without a single mistake. Post it in the slot below and you may go home.',
-  'The kiosk will make anything you can name to eat or drink. There is no limit and no bill.',
-  'Lights go out at 22:00 and come back at 06:00.',
-  'Injuries are cleared overnight. This includes the fatal ones.',
-  'Books left out will be back on their shelves by morning.',
-  'Stairs, beds and showers repeat every 300 yards. The next one is the same as this one.',
-  'There are no bridges. To reach the other side, use the ground floor.',
-  'The library is finite. Please do not take this as encouragement.'];
+  'This Hell is based upon a short story by Jorge Luis Borges from your world called “The Library of Babel.” Here you will find all the books that can possibly be written. When you are ready to leave, find the book describing your earthly life story (without errors, e.g., in spelling, grammar, etc.) and submit the story through the slot below this sign. If the story is accepted, you will be admitted into a glorious heaven filled with wonders and joys beyond your imagination. During your stay you may be interested in reading a book on Zoroastrianism. By special arrangement, there is one on every floor. The other books are randomized. The food kiosk will provide whatever you would like to eat. Just ask for it. We would ask that you please follow a few simple rules during your stay in Hell:',
+  'Please be kind. Treat others as you would like to be treated. Failure to do this will bring unhappiness and misery to you and your fellow citizens.',
+  'Do not get discouraged. Remember nothing lasts forever. Someday this will be a distant memory.',
+  'Please leave towels on the floor if you wish them to be cleaned. Hang up those you wish to use again.',
+  'Books not in your possession will be returned to their original place on the stacks every night. A book will be considered in your possession if you are touching it.',
+  'If you are killed you will be restored to life on the following day. Please try to avoid death as much as possible.',
+  'All contracts, bonds, commitments, covenants, pledges, and promises entered into prior to your entering Hell are null and void. This includes, but is not limited to: debt, marriage, natural births and adoptions, requirements of citizenship, military obligations, student loans, etc.',
+  'Remember you are never really alone. Although it may feel like it for very long stretches of time.',
+  'Please don’t write on, mark, or mar library materials. Although repairs are made nightly, we would like to keep repairs to a minimum.',
+  'Lastly, you are here to learn something. Don’t try to figure out what it is. This can be frustrating and unproductive.',
+  'We hope you enjoy your stay here. We have done all we can to make your stay a pleasant and instructive one.'
+];
+
+function drawNotice(g, display, body) {
+  g.save();
+  g.translate(1024, 0);
+  g.fillStyle = '#EDE7D2';
+  g.fillRect(0, 0, 1024, 1093);
+  g.fillStyle = '#142725';
+  g.font = `60px ${display}`;
+  g.fillText('Welcome to Hell.', 40, 78);
+  g.fillRect(40, 98, 944, 4);
+
+  // Fit the actual loaded typeface, including when local fallback fonts are used.
+  for (let size = 26; size >= 12; size--) {
+    const font = `500 ${size}px ${body}`, leading = Math.ceil(size * 1.24);
+    g.font = font;
+    let y = 122 + size;
+    const rows = [];
+    NOTICE.forEach((paragraph, i) => {
+      const rule = i > 0 && i < NOTICE.length - 1;
+      const x = rule ? 78 : 40;
+      if (rule) rows.push({ text: i + '.', x: 40, y, number: true });
+      let line = '';
+      for (const word of paragraph.split(' ')) {
+        const next = line ? line + ' ' + word : word;
+        if (g.measureText(next).width <= 984 - x) line = next;
+        else {
+          rows.push({ text: line, x, y });
+          y += leading;
+          line = word;
+        }
+      }
+      rows.push({ text: line, x, y });
+      y += leading + 9;
+    });
+    if (y - leading > 1060) continue;
+    for (const row of rows) {
+      g.font = row.number ? `700 ${size}px ${body}` : font;
+      g.fillStyle = row.number ? '#855710' : '#142725';
+      g.fillText(row.text, row.x, row.y);
+    }
+    break;
+  }
+  g.restore();
+}
 function signAtlas(display, body) {
   const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d');
-  g.fillStyle = '#EDE7D2'; g.fillRect(1024, 0, 1024, 1093); g.fillStyle = '#142725'; g.textBaseline = 'alphabetic';
-  g.font = `74px ${display}`; g.fillText('Notes for your stay', 1080, 112); g.fillRect(1080, 140, 912, 5);
-  let y = 194;
-  NOTICE.forEach((t, i) => {
-    g.font = `600 32px ${body}`; g.fillStyle = '#9A6A17'; g.fillText(i + 1, 1080, y); g.fillStyle = '#142725'; g.font = `500 32px ${body}`;
-    let line = ''; for (const w of t.split(' ')) { if (g.measureText(line + w).width > 850) { g.fillText(line, 1130, y); y += 40; line = ''; } line += w + ' '; } g.fillText(line, 1130, y); y += 56;
-  });
+  drawNotice(g, display, body);
   g.fillStyle = '#06201F'; g.fillRect(0, 1024, 512, 571); g.fillStyle = '#F2C262'; g.font = `68px ${display}`; g.fillText('Hungry?', 40, 1130); g.font = `500 38px ${body}`; g.fillStyle = '#BFE3DA'; g.fillText('Ask for anything.', 40, 1200); g.fillText('Press E', 40, 1540);
   g.strokeStyle = '#F2C262'; g.lineWidth = 8; g.beginPath(); g.arc(256, 1370, 80, 0, Math.PI); g.closePath(); g.stroke(); for (const dx of [-30, 0, 30]) { g.beginPath(); g.moveTo(256 + dx, 1345); g.quadraticCurveTo(240 + dx, 1315, 256 + dx, 1285); g.stroke(); }
-  for (const [t, yy, h] of [['Beds and showers', 1600, 158], ['Stairs, up and down', 1762, 123]]) { g.fillStyle = '#17332F'; g.fillRect(0, yy, 960, h); g.fillStyle = '#F6DFA6'; g.font = `${h * .56}px ${display}`; g.textAlign = 'center'; g.fillText(t, 480, yy + h * .69); g.textAlign = 'left'; }
+  for (const [t, yy, h] of [['Beds and showers', 1600, 158], ['Stairs', 1762, 123]]) { g.fillStyle = '#17332F'; g.fillRect(0, yy, 960, h); g.fillStyle = '#F6DFA6'; g.font = `${h * .56}px ${display}`; g.textAlign = 'center'; g.fillText(t, 480, yy + h * .69); g.textAlign = 'left'; }
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8;
   t.clock = (secs, l1, l2) => {
     g.clearRect(0, 0, 1024, 1024); g.save(); g.translate(512, 512); g.fillStyle = '#F1EDDD'; g.beginPath(); g.arc(0, 0, 511, 0, 7); g.fill();
@@ -810,6 +1166,611 @@ function signAtlas(display, body) {
     hand(secs / 43200 * 2 * Math.PI, 250, 17, '#142725'); hand(secs / 3600 * 2 * Math.PI, 400, 11, '#142725'); hand(secs / 60 * 2 * Math.PI, 440, 4, '#B4531B'); g.fillStyle = '#142725'; g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fill(); g.restore(); t.needsUpdate = true;
   };
   return t;
+}
+
+// Guided descent. Speeds are log10 metres per second until the final
+// timed descent, where a wall-clock countdown controls the remaining distance.
+let tour = null;
+const finalDrop = 5, cruiseSeconds = 600 - finalDrop;
+const canBoost = d => !d.boost && d.remaining > 5 * finalDrop;
+const rise = n => n * (n + 1) / 2;
+const tourGoal = height => height - lg(cruiseSeconds * VT);
+const pressCount = height => Math.ceil((Math.sqrt(1 + 8 * tourGoal(height)) - 1) / 2);
+const pressWord = n => n === 1 ? 'press' : 'presses';
+const multiplier = n => '1' + '0'.repeat(n) + '×';
+// Read just the significant prefix of the floor number. At terminal speed
+// one floor takes 3/44 seconds (12 ft at 120 mph). The previous presses
+// divide that time by 10^rise(n). Keep six guard digits before rounding.
+function finalMultiplier(n) {
+  const low = rise(n) - 9;
+  const prefix = BigInt(S.floor.str(S.floor.len - 1, low) || '0');
+  const divisor = 44n * BigInt(cruiseSeconds) * 1000000n;
+  const thousandths = (3n * prefix + divisor / 2n) / divisor;
+  return (thousandths / 1000n) + '.' + String(thousandths % 1000n).padStart(3, '0') + '×';
+}
+const tourClock = t => Math.floor(Math.ceil(t) / 60) + ':' + String(Math.ceil(t) % 60).padStart(2, '0');
+const tourNumber = log => log < 6 ? commas(10 ** log) : pow10(log, 2);
+
+// Each leg takes two seconds. The pauses hold speed, never position.
+// Integrate smoothstep so even a frame spanning two legs falls the right distance.
+function firstBoost(t) {
+  const stops = [
+    [200 * .44704, 3.5, 'Two hundred miles an hour.', 'Try to pick out a single shelf. In the time it takes to blink, you’ll miss several floors.'],
+    [50 * H, 4, 'Fifty floors a second.', 'Each floor is twelve feet high. Count to two and you’ve just fallen the height of a hundred-storey building.'],
+    [343, 5, 'Mach 1.', 'Sound travels at about 343 metres per second in room-temperature air. Scream now and your screams will fall alongside you.'],
+    [10 * VT, 0]
+  ];
+  let from = VT, distance = 0, story = ['Let’s ease into it.', 'We’ll take the first tenfold increase in stages. Enjoy the view while you can still tell the floors apart.'];
+  for (const [to, hold, title, body] of stops) {
+    const u = Math.min(1, t / 2);
+    distance += 2 * (from * u + (to - from) * u ** 3 * (1 - u / 2));
+    if (u < 1 && from === 343) story = ['Leaving sound behind.', 'That was your last chance to hear the top floor.'];
+    if (u < 1) return { speed: from + (to - from) * u * u * (3 - 2 * u), distance, story };
+    t -= 2;
+    distance += to * Math.min(t, hold);
+    story = [title, body];
+    if (t < hold) return { speed: to, distance, story };
+    t -= hold;
+    from = to;
+  }
+  return { speed: from, distance: distance + t * from, done: true };
+}
+
+function tourRate(d) {
+  if (d.phase === 'ramp') return lg(d.ramp.speed);
+  if (d.phase === 'freefall') return lg(VT);
+  if (d.phase === 'cruise') return d.height + lg(d.coastRate);
+  return lg(Math.max(.00001, S.v)) + rise(d.n);
+}
+
+function tourStory(d) {
+  if (d.phase === 'ramp') return d.ramp.story;
+  const n = d.n, L = lg(VT) + rise(n), left = d.total - n;
+  const travel = L + lg(YEAR) + 12 + 2 - d.height;
+  const zeroes = Math.max(0, -Math.floor(travel) - 1);
+  const intro = 'We’ve just jumped off the top floor of the library. I’d like to get us to the bottom floor in about ten minutes. At this rate we’re going to be a little late.';
+  if (d.phase === 'jump') return ['Mind the railing.', intro];
+  if (d.phase === 'freefall') return ['Feet first, please.', 'Back to a leisurely 120 mph. Those were the last of our extra zeroes. That’s the actual floor coming up.'];
+  if (d.phase === 'landed') return [
+    'Ground floor.',
+    'We made it. ' + commas(d.n) + ' ' + pressWord(d.n) + (d.boost ? ', a little extra help near the end,' : '') + ' and one very patient floor.' +
+    '<br><br>Before you go, try reading the story of your fall, which was sat on a shelf here before you even jumped.' +
+    '<br><br>If you want to explore the first floor after, use the teleport buttons in the top-right.',
+    d.bookError || ''
+  ];
+  if (d.phase === 'cruise') return approachStory(d);
+  if (left === 1) return ['One press left.', "That enormous number below is the final multiplier. I've calculated it to get us right where we need to be to finally start our ten minute journey. Press it, and the “Up” percentage in the top-left will finally start to move."];
+  if (d.movedAt !== undefined && d.age - d.movedAt < 6) return ['It moved!', 'That last decimal just changed. Even before our final press, we’ve finally left 100.000% Up.'];
+  if (d.auto) {
+    const done = n - d.auto.start;
+    return ['I’ll take the button.', done < 24 ? 'Each click adds another zero to the next multiplier. Keep an eye on the floor number.' :
+      done < 120 ? 'The last few digits are having quite a time. The first few haven’t been told we jumped.' :
+      done < 240 ? 'If you’ve lost count, each line of zeroes below is still part of the same number.' :
+      'I’m beginning to suspect the button is getting more exercise than we are.'];
+  }
+  if (n >= 19) {
+    const batch = nextBatch(d);
+    const forecast = zeroes > 12 ? 'Even a trillion years at this speed would round to 0.000000000000% of the trip.' : 'We’re getting close enough that a trillion years might actually help.';
+    return [n === 19 ? 'May I borrow your finger?' : 'Still at 100.000%?', (n === 19 ?
+      'The next press multiplies our speed by ' + multiplier(n + 1) + '. Imagine pressing once a second for ' + (batch === 300 ? 'five minutes' : batch + ' seconds') + '. I can do that part for you.' :
+       'We’ve pressed it ' + commas(n) + ' times. There are ' + commas(left) + ' more ' + pressWord(left) + ' to go. ' + forecast + ' Shall I take the next ' + commas(batch) + '?')];
+  }
+  switch (n) {
+    case 0: return ['Mind the railing.', intro, 'We’ve reached terminal velocity. At 120 mph, air resistance balances gravity. A good first step, but still too slow, I’m afraid. Try the button.'];
+    case 1: return ['We’ve passed the sound barrier.', 'We’ve left your screams behind. We’re at Mach ' + (VT * 10 / 343).toFixed(2) + ', or ' + Math.round(VT * 10 / H) + ' floors a second at 12 feet per floor. After a trillion years, we’d still be 0.000000000000% of the way down. I could add another ' + commas(zeroes - 12) + ' zeroes after that decimal point before the first nonzero digit. Luckily, the button has grown stronger.'];
+    case 2: return ['A thousand times terminal velocity.', 'Light travels at about 299,792 km/s in a vacuum. We’re doing ' + (10 ** L / 299792458 * 100).toFixed(4) + '% of light speed. You could drop a book now and have a very long time to regret it. Next up, a thousandfold increase.'];
+    case 3: return ['Light has competition.', 'We’re at ' + (10 ** L / 299792458 * 100).toFixed(1) + '% of light speed. A beam from the top still beats us to the bottom floor. This is the last time we’ll be able to say that.'];
+    case 4: return ['There goes physics.', 'We just passed light by a factor of ' + commas(Math.round(10 ** L / 299792458)) + '. Please direct any objections to the fiction department.'];
+    case 5: return ['Think in light-years.', 'A light-year is the distance light travels in a year, about 9.46 trillion km. Every second we fall ' + (10 ** L / LY).toFixed(2) + ' light-years. In the time it took you to read that, you missed rather a lot of books.'];
+    case 6: return ['We need a bigger ruler.', 'About ' + (10 ** L / LY / 1e6).toFixed(1) + ' million light-years every second. I’ve ordered a ruler the width of the observable universe. That’s about 93 billion light-years, edge to edge.'];
+    case 7: return ['The ruler arrived.', 'And we’ve already fallen its entire length ' + commas(Math.round(10 ** L / UNI)) + ' times in one second. The top-left corner still says 100.000% Up.'];
+    case 8: return ['Count the zeroes.', 'That button started at 10×. Now it has nine zeroes. Each press makes the next one ten times as powerful. This seemed generous at the time.'];
+    case 9: return ['A small scheduling problem.', 'Even at this speed the trip would take roughly ' + duration(d.height - L) + '. I see now why nobody uses the stairs.'];
+    case 10: return ['Let’s shorten the second.', 'A Planck time is a tiny unit of time from fundamental physics, about 5.39 × 10<sup>−44</sup> seconds. Can we cross an observable universe in one of those?'];
+    case 11: return ['Almost. Relatively speaking.', 'We’re crossing about ' + (10 ** L * PLANCK / UNI * 100).toFixed(4) + '% of the observable universe per Planck time. This next press should do it.'];
+    case 12: return ['One very busy instant.', 'We’re covering ' + tourNumber(L + lg(PLANCK / UNI)) + ' observable universe widths per Planck time. That universe-sized ruler from earlier is over three billion times too small now. I’ll have to return it.'];
+    case 13: return ['A job for every atom.', 'Each of the roughly 10<sup>80</sup> atoms in our observable universe gets an observable universe of its own. That’s a 1 followed by 80 zeroes. Line them up one after the other.'];
+    case 14: return ['Quite a queue.', 'Crossing that whole line now takes us about ' + (UNI * 1e80 / 10 ** L).toFixed(1) + ' seconds. One more button press and we’ll be doing nearly a quadrillion of those per second.'];
+    case 15: return ['Every atom. Every second.', 'And now we cross that whole line ' + tourNumber(L - lg(UNI) - 80) + ' times per second. The percentage display is working.'];
+    case 16: return ['One more absurd request.', 'Could we manage that entire line of universes in a single Planck time? I promise this is the last thing I’ll ask of the atoms.'];
+    case 17: return ['The atoms can go home.', 'We cross ' + tourNumber(L + lg(PLANCK / UNI) - 80) + ' observable universes per atom per Planck time. I have officially run out of things to compare our speed to.<br><br>Nonetheless, if you peek over at the floor codes, we’re still basically crawling. It won’t help much, but the button will now make us go one quintillion times faster (10<sup>18</sup>).'];
+     case 18: return ['How many presses was that?', 'Eighteen. That’s ' + (1800 / d.total).toFixed(2) + '% of the ' + commas(d.total) + ' ' + pressWord(d.total) + ' we need to fall through this ' + pages + '-page library in a reasonable amount of time.<br><br>Mind you, we’re not to ' + (1800 / d.total).toFixed(2) + '% of the speed we need. Each button press gets us an exponentially higher multiplier.<br><br>Our current share of the target speed is still effectively 0.0%, with a whole lot of room for extra zeroes after that decimal.'];
+  }
+}
+function nextBatch(d) {
+  return Math.min(d.total - d.n - 1, d.n === 19 ? 300 : d.n === 319 ? 600 : 1000);
+}
+
+function approachStory(d) {
+  const t = d.remaining, p = 1 - d.rest;
+  if (t <= 15) return ['The last few seconds.', 'There are still more floors beneath us than we could ever count. In ' + Math.ceil(t) + ' seconds there’ll be none.'];
+  if (d.rest >= .999995 && d.elapsed < .01) return ['Watch the corner.', 'Keep your eye on 100.000% Up. For the first time, we’re going fast enough to see it change.'];
+  if (d.sinceBoost < 6) return ['Five times faster.', (d.elapsed < 9 && d.movedAt === undefined ? 'There it goes! The display has finally left 100.000% Up. ' : '') + 'I’ve divided the remaining wait by five. We should reach the bottom floor in ' + tourClock(t) + '. Please keep your arms inside the universe.'];
+  if (d.elapsed < 9 && d.movedAt !== undefined) return ['Right on schedule.', 'We’re on a ten-minute course. Take the express route any time to divide the remaining wait by five.'];
+  if (d.elapsed < 9) return ['It moved!', 'There! We just left 100.000% Up. It took ' + commas(d.n) + ' ' + pressWord(d.n) + ' to budge that last decimal. We’re on a ten-minute course. The button can cut the remaining time to a fifth.'];
+  if (p >= .9) return ['The last tenth.', 'A tenth of this library is still a library with almost the same number of digits in its height. We’ve saved it for dessert.'];
+  if (p >= .84) return ['The home stretch.', d.boost ? 'We’re almost out of seconds. Curiously, we are still very well supplied with floors.' : 'Less than a hundred seconds left. The first ten seconds of this fall covered fewer than a hundred floors. These next ten will do rather better.'];
+  if (p >= .75) return ['Three quarters down.', d.boost ? 'A quarter left. That’s about thirty seconds at express speed. The stairs have conceded.' : 'Less than two and a half minutes to go. The button is beginning to wonder if you’ve forgotten about it.'];
+  if (p >= .65) return ['Two floors, one ceiling.', 'Every twelve feet we pass another ceiling, another floor, another set of shelves. Somewhere in there is a book that predicted exactly when you’d press the button.'];
+  if (p >= .5) return ['Halfway down.', d.boost ? 'The roof is farther away than the floor now. For once, the trip to the bottom floor is shorter.' : 'We’ve passed the midpoint. The floor number has barely lost a digit. Our ten-minute appointment is looking surprisingly plausible.'];
+  if (p >= .4) return ['A little perspective.', pages === 1 ? 'All this for a single page. It’s the number of different ways to fill it that makes the fall so long.' : 'Even a library of one-page books needs 79 presses. A remarkably long way down for a short read.'];
+  if (p >= .25) return ['A quarter of the way.', d.boost ? 'Look at that percentage go. Remember when we needed an entire universe just to measure a second?' : 'You’ve resisted the button for over two minutes. A remarkable show of restraint, considering what we did to the last one.'];
+  if (p >= .18) return ['A matter of timing.', d.boost ? 'It takes twenty-four seconds on the express route to pass a fifth of the building. A minute ago we were arguing with a decimal point.' : 'You’ve spent longer coasting than an express passenger would need for nearly the whole trip. Nice view, though.'];
+  if (p >= .1) return ['Ten percent down.', 'The first tenth has gone by. At our original speed this much of the trip alone would have taken about ' + duration(d.height - 1 - lg(VT)) + '.'];
+  return ['The numbers are moving.', d.boost ? 'One full percentage point every 1.2 seconds. We spent all those presses just to get the decimal point involved.' : 'One percentage point every six seconds. You can keep this pace, or take the express route whenever you like.'];
+}
+
+// Capture the browser's clock at each action. Keep the log only for this fall.
+function fallEvent(d, code) {
+  d.events.push({ code, at: new Date().toISOString() });
+}
+
+function fallBook(d) {
+  const events = d.events;
+  const start = events[0].at, finish = events.find(e => e.code === 'LAND').at;
+  const first = events.find(e => e.code === 'P1').at;
+  const automatic = events.filter(e => e.code.startsWith('A')).length;
+  const elapsed = ((Date.parse(finish) - Date.parse(start)) / 1000).toFixed(3);
+  const story = [
+    'MY FALL THROUGH THE EXHAUSTIVE LIBRARY',
+    '',
+    'On ' + start.slice(0, 10) + ' at ' + start.slice(11, 23) + ' UTC, I let go of the top railing.',
+    'My floor number had ' + commas(ext.floors.len) + ' digits. The one I wanted had just one.',
+    'I waited ' + ((Date.parse(first) - Date.parse(start)) / 1000).toFixed(3) + ' seconds before I pressed the button for the first time.',
+    'At fifty floors a second I tried to count the shelves. At Mach 1 my screams',
+    'kept me company. A moment later I was falling too fast to hear them.',
+    '',
+    'I made ' + (d.n - automatic) + ' speed changes myself. I left ' + commas(automatic) + ' to the librarian.',
+    'We ran out of universes to measure the distance with. The display still said',
+    '100.000% Up. Then, after ' + commas(d.n) + ' ' + pressWord(d.n) + ', I saw that last decimal move.',
+    d.boost ? 'With ' + d.expressAt + ' left on the clock, I took the express route.' :
+      'I left the express button alone. I wanted all ten minutes of the view.',
+    'At ' + finish.slice(11, 23) + ' UTC I reached floor 1, ' + elapsed + ' seconds after I jumped.',
+    'I asked for my story. It had been sitting on this shelf the entire time.',
+    ''
+  ];
+  // Four events per line. A new UTC date gets its own heading, even at midnight.
+  const key = ['P = my press    A = automatic press    RUN = start a batch    5X = express'];
+  const log = [];
+  let date = '', column = 0;
+  for (const { code, at } of events) {
+    if (date !== at.slice(0, 10)) {
+      date = at.slice(0, 10); column = 0;
+      log.push('--- ' + date + ' UTC ' + '-'.repeat(61));
+    }
+    if (!column) log.push('');
+    log[log.length - 1] += (code.padEnd(5) + ' ' + at.slice(11, 23)).padEnd(20);
+    column = (column + 1) % 4;
+  }
+  let rows = [...story, ...key, ...log];
+  // Even a one-page tour spanning many dates can keep every timestamp.
+  if (rows.length > pages * 40) {
+    rows = [...story.filter(Boolean).slice(0, 10), ...key, 'UTC timestamps in YYYYMMDDhhmmssSSS order'];
+    for (let i = 0; i < events.length; i += 3) {
+      rows.push(events.slice(i, i + 3).map(e => e.code.padEnd(5) + ' ' + e.at.replace(/\D/g, '')).join('   '));
+    }
+  }
+  const text = new Uint8Array(pages * 3200);
+  if (rows.length > pages * 40 || rows.some(line => line.length > 80)) throw new Error('The fall record is too long.');
+  rows.forEach((line, row) => {
+    for (let i = 0; i < line.length; i++) text[row * 80 + i] = line.charCodeAt(i) - 32;
+  });
+  return text;
+}
+
+async function readFallBook() {
+  const d = tour;
+  if (!d || d.phase !== 'landed' || d.locating) return;
+  d.locating = true;
+  if (d.events[d.events.length - 1].code !== 'READ') fallEvent(d, 'READ');
+  renderTour(d);
+  try {
+    const r = await ask({ op: 'locate', text: fallBook(d) });
+    if (tour !== d) return; // The reader chose to return while the worker was busy.
+    closeTour();
+    teleport({ floor: new Big(r.floor), section: new Big(r.section), slot: r.slot }, true);
+  } catch (error) {
+    if (tour !== d) return;
+    d.locating = false;
+    d.bookError = 'Couldn’t open the book. ' + error.message;
+    renderTour(d);
+  }
+}
+
+function startTour() {
+  if (tour || !ext || panel || $('fade').classList.contains('on')) return;
+  begin();
+  const height = ext.floors.log() + lg(H);
+  tour = {
+    saved: { ...S }, rank: rankBase, aim: { ...aim }, height, total: pressCount(height),
+    events: [], n: 0, phase: 'jump', age: 0, elapsed: 0, sinceBoost: Infinity, rest: 1,
+    boost: false, auto: null, last: performance.now(), pulse: 0, dust: 0
+  };
+  fallEvent(tour, 'JUMP');
+  if (document.pointerLockElement) document.exitPointerLock();
+  for (const k in keys) keys[k] = false;
+  drag = hover = target = null;
+  Object.assign(S, {
+    floor: ext.floors.clone(), section: Big.parse('1', NLIMB), mode: 'fall',
+    x: 60 * BAY, y: 0, z: -EDGE - .45, yaw: -2.75, pitch: -.62,
+    v: 0, vx: 0, vy: 0, vz: 0, rate: -Infinity, rateS: -Infinity, E: 0, acc: 0,
+    col: null, grab: null, vault: 0, und: 0, undS: 0, toTop: 0, air: false,
+    blur: 0, smear: 0, light: 1, tod: 12 * 3600, eye: EYE, crouched: false
+  });
+  sectionLimits(); refreshDigits(); U.uSecIndex.value = 1 % LOOP;
+  rankBase = spine.spineRank(S.floor.a, S.section.a);
+  document.body.classList.add('touring');
+  $('tour').hidden = false;
+  $('tourCard').scrollTop = 0;
+  $('tourCard').focus({ preventScroll: true });
+  renderTour(tour);
+}
+function closeTour() {
+  if (!tour) return;
+  Object.assign(S, tour.saved); Object.assign(aim, tour.aim); rankBase = tour.rank;
+  tour = null;
+  U.uSecIndex.value = S.section.mod(LOOP); refreshDigits();
+  U.uStreak.value = U.uWarp.value = 0;
+  document.body.classList.remove('touring');
+  $('tour').hidden = true; $('diveb').focus({ preventScroll: true });
+  hudT = 0; slowWalkUntil = 0;
+}
+function tourPress() {
+  const d = tour;
+  if (!d || d.auto || d.phase === 'freefall' || d.phase === 'jump' || d.phase === 'ramp') return;
+  if (d.phase === 'landed') return;
+  if (d.phase === 'cruise') {
+    if (!canBoost(d)) return;
+    fallEvent(d, '5X'); d.expressAt = tourClock(d.remaining);
+    d.boost = true; d.sinceBoost = 0; d.remaining /= 5; d.coastRate = d.rest / (d.remaining - finalDrop); d.pulse = 1;
+  } else if (d.n >= 19 && d.n < d.total - 1) {
+    fallEvent(d, 'RUN');
+    d.auto = { start: d.n, end: d.n + nextBatch(d), time: 0 };
+  } else {
+    d.n++; fallEvent(d, 'P' + d.n); d.pulse = 1;
+    if (d.n === 1) {
+      d.phase = 'ramp'; d.rampTime = 0; d.ramp = firstBoost(0); d.pulse = .25;
+    } else if (d.n === d.total) {
+      d.phase = 'cruise'; d.remaining = cruiseSeconds + finalDrop; d.coastRate = d.rest / cruiseSeconds;
+    }
+  }
+  renderTour(d);
+}
+
+// Recompute from the original height so rounding never accumulates. Each
+// displayed block needs its own leading digit, even far below the top limbs.
+function coastFloor(floor, full, fraction) {
+  const top = full.top(), factor = Math.round(fraction * 1e11);
+  let carry = 0, previous = 0;
+  for (let i = 0; i <= top + 3; i++) {
+    const v = (i <= top ? full.a[i] * factor : 0) + carry;
+    carry = Math.floor(v / 10000);
+    const limb = v - carry * 10000;
+    // Divide by 10^11: discard two limbs and three digits of the next.
+    if (i >= 3) {
+      const j = i - 3, value = (limb % 1000) * 10 + previous;
+      floor.a[j] = value;
+    }
+    previous = Math.floor(limb / 1000);
+  }
+  floor.t = top;
+}
+// At terminal velocity the physical height is small enough to use metres.
+// Derive both the storey and camera offset from one distance, including
+// partial frames crossing the transition or a floor boundary.
+function finishFreefall(d, dt) {
+  if (d.remaining <= 0) {
+    fallEvent(d, 'LAND');
+    d.phase = 'landed'; d.auto = null;
+    S.floor = Big.parse('1', NLIMB); S.y = S.v = S.E = S.und = 0;
+    S.toTop = Infinity; S.rate = -Infinity; S.mode = 'walk';
+    U.uStreak.value = 0; refreshDigits();
+    rankBase = spine.spineRank(S.floor.a, S.section.a);
+    return;
+  }
+  const metres = VT * d.remaining, floors = Math.floor(metres / H);
+  if (d.phase !== 'freefall') {
+    d.phase = 'freefall'; d.auto = null;
+    S.floor = Big.parse(String(floors + 1), NLIMB);
+    S.v = VT; S.rate = lg(VT); S.E = S.acc = S.und = 0; S.toTop = Infinity;
+    refreshDigits();
+    rankBase = spine.spineRank(S.floor.a, S.section.a);
+  } else {
+    const delta = floors + 1 - S.floor.small();
+    if (delta) moveFloor(delta);
+  }
+  S.y = metres - floors * H;
+  d.dust += dt * (reduced ? .15 : 1);
+  S.pitch += ((reduced ? -.62 : -1.32) - S.pitch) * (1 - Math.exp(-dt * 3));
+}
+
+function advanceTour(d, dt) {
+  d.age += dt;
+  d.pulse *= Math.exp(-dt * 3);
+  if (d.phase === 'landed') {
+    S.pitch *= Math.exp(-dt * 2.5);
+    return;
+  }
+  if (d.phase === 'freefall') {
+    d.remaining = Math.max(0, d.remaining - dt);
+    return finishFreefall(d, dt);
+  }
+  if (d.phase === 'jump' && d.age >= 12) {
+    d.phase = 'buttons'; d.pulse = .4;
+  }
+  if (d.auto) {
+    const a = d.auto;
+    a.time += dt;
+    // Show every intervening multiplier, even on slow displays.
+    if (a.time >= 1 / 30) {
+      a.time = 0; d.n++; fallEvent(d, 'A' + d.n);
+      if (d.n === a.end) { d.auto = null; d.pulse = .6; }
+    }
+  }
+  const jumping = d.phase === 'jump';
+  S.v = jumping ? VT * Math.tanh(9.81 * d.age / VT) : VT;
+  let rampDistance;
+  if (d.phase === 'ramp') {
+    const previous = d.ramp;
+    d.rampTime += dt;
+    d.ramp = firstBoost(d.rampTime);
+    rampDistance = d.ramp.distance - previous.distance;
+    if (d.ramp.done) { d.phase = 'buttons'; d.pulse = .5; }
+  }
+  const L = tourRate(d);
+  if (d.phase === 'cruise') {
+    d.elapsed += dt; d.sinceBoost += dt;
+    d.remaining = Math.max(0, d.remaining - dt);
+    d.rest = Math.max(0, d.remaining - finalDrop) * d.coastRate;
+  } else {
+    d.rest = Math.max(0, d.rest - (rampDistance === undefined ? dt * 10 ** (L - d.height) : rampDistance * 10 ** -d.height));
+  }
+  if (d.phase !== 'cruise' && d.rest < .999995 && d.movedAt === undefined) d.movedAt = d.age;
+  if (d.rest <= 0) {
+    if (d.phase !== 'cruise') d.remaining = finalDrop;
+    return finishFreefall(d, Math.max(0, finalDrop - d.remaining));
+  }
+  S.rate = L; S.E = Math.max(0, L - lg(VT));
+  const step = L + lg(dt / H);
+  if (d.phase === 'cruise') {
+    if (d.nextMapUpdate === undefined || d.age >= d.nextMapUpdate) {
+      coastFloor(S.floor, ext.floors, d.rest);
+      d.nextMapUpdate = d.age + .045;
+    }
+    S.toTop = Infinity;
+  } else if (step < 9) {
+    S.acc += (rampDistance ?? dt * 10 ** L) / H;
+    const floors = Math.floor(S.acc); S.acc -= floors;
+    if (floors) moveFloor(-floors);
+  } else {
+    S.floor.addLog(step, -1); S.toTop = Infinity;
+  }
+  // Only the visual scroll is capped. The counter uses the actual distance.
+  const motion = reduced ? .15 : 1;
+  S.y = (S.y - Math.min(10 ** Math.min(3, L), 44) * dt * motion) % H;
+  S.z = -EDGE - .45 + (EDGE - .6) * (1 - Math.exp(-d.age * .36));
+  S.yaw = -2.75 + motion * (.34 * Math.sin(d.age / 11) + .38 * (1 - Math.exp(-d.age / 9)));
+  S.pitch = -.62 - motion * (.48 * (1 - Math.exp(-d.age / 5)) + .13 * Math.sin(d.age / 7) + .13 * d.pulse);
+  d.dust += dt * motion * (Math.min(1, S.v / VT) + Math.min(4, d.n * .23) + 3 * d.pulse);
+}
+function tickTour(now) {
+  const d = tour, dt = Math.max(0, (now - d.last) / 1000);
+  d.last = now;
+  if (!document.hidden) advanceTour(d, dt);
+  renderTour(d);
+}
+
+function renderTour(d) {
+  const [title, story, extra = ''] = tourStory(d), drop = d.phase === 'freefall', cruise = d.phase === 'cruise' || drop, done = d.phase === 'landed';
+  const jump = d.phase === 'jump', batch = !cruise && d.n >= 19 && d.n < d.total - 1;
+  const ramp = d.phase === 'ramp', L = tourRate(d);
+  const pct = Math.min(100, 100 * 10 ** (L - d.height + lg(cruiseSeconds)));
+  const status = done ? 'Arrived' : drop ? 'Free fall' : cruise ? (d.boost ? 'Express' : 'Coasting') : d.auto ? 'Automatic' : jump ? 'Free fall' : ramp ? 'First boost' : 'Descent';
+  setH('tourStage', status);
+  if ($('tourTitle')._h !== title) $('tourCopy').scrollTop = 0;
+  setH('tourTitle', title); setH('tourStory', story); setH('tourExtra', extra);
+  setH('tourCount', '');
+  setH('tourSpeed', done ? '0 mph' : jump || drop ? Math.round(S.v / .44704) + ' mph' : L < 16 ? speed(L) : tourNumber(L - lg(H)) + ' floors/s');
+  setH('tourMetric', cruise || done ? 'Time left' : 'Of target speed');
+  setH('tourValue', cruise || done ? tourClock(d.remaining) : pct.toFixed(6) + '%');
+  $('tourFill').style.width = 100 * (1 - d.rest) + '%';
+  const book = $('tourBook');
+  $('tourClose').hidden = done;
+  $('tourNext').hidden = done;
+  const focusBook = done && (book.hidden || (book.disabled && !d.locating));
+  book.hidden = !done;
+  book.disabled = !!d.locating;
+  setH('tourBook', d.locating ? 'Finding my book…' : 'Read about my fall');
+  if (focusBook) book.focus({ preventScroll: true });
+  const button = $('tourNext');
+  button.disabled = jump || ramp || !!d.auto || (cruise && !canBoost(d));
+  const power = d.n + 1;
+  const factor = done || jump ? '' : ramp ? (d.ramp.speed / VT).toFixed(2) + '×' : cruise ? (canBoost(d) ? '5×' : '') : power === d.total ? finalMultiplier(d.n) : multiplier(power);
+  const normalBoost = !done && !jump && !ramp && !drop && !cruise && !d.auto && !batch && d.n + 1 !== d.total;
+  const label = done ? '' : jump ? 'Accelerating…' : ramp ? 'Speed multiplier' : drop ? 'Terminal velocity' : cruise ? (canBoost(d) ? 'Take the express route' : d.boost ? 'Express descent' : 'Final approach') :
+    d.auto ? 'Next automatic boost · ' + commas(power) : batch ? 'Press for me · ' + nextBatch(d) + ' times' : d.n + 1 === d.total ? 'Start the ten-minute descent' : 'Go';
+  setH('tourAction', label);
+  // Long factors use the space below the narration, never resize the controls.
+  const long = factor.length > 22;
+  setH('tourFactor', long ? '' : factor);
+  setH('tourSuffix', normalBoost ? 'faster' : '');
+  setH('tourDigits', long ? factor : '');
+  $('tourDigits').classList.toggle('dense', factor.length > 600);
+}
+// The dust follows the same vertical axis as the shaft. Wrap each trail
+// below the camera so the perspective comes from the scene projection.
+function makeTourDust() {
+  const vertices = [];
+  for (let i = 0; i < 650; i++) {
+    const a = i * 2.39996323, r = 1.6 + 11 * Math.sqrt((i * .618034) % 1);
+    for (const end of [0, 1]) vertices.push(Math.sin(a) * r, (i * .75487766) % 1, Math.cos(a) * r, end);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('trail', new THREE.Float32BufferAttribute(vertices, 4));
+  const uniforms = { travel: { value: 0 }, power: { value: 0 }, burst: { value: 0 } };
+  const m = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute vec4 trail;
+      uniform float travel,power,burst;
+      varying vec4 tint;
+      void main() {
+        float offset=fract(trail.y+travel*.21);
+        float y=mix(-120.,6.,offset)-trail.w*(.2+power*8.+burst*6.);
+        vec3 w=vec3(cameraPosition.x+trail.x,y,trail.z);
+        gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+        vec3 hue=mix(vec3(1.,.76,.36),vec3(.4,.9,1.),smoothstep(.12,.62,power));
+        hue=mix(hue,vec3(.95,.5,.26),smoothstep(.7,1.,power));
+        tint=vec4(hue,(1.-trail.w)*smoothstep(.0,.5,offset)*(1.-smoothstep(.88,1.,offset))*(.12+power*.4+burst*.3));
+      }`,
+    fragmentShader: 'varying vec4 tint; void main(){gl_FragColor=tint;}'
+  });
+  const dust = new THREE.LineSegments(g,m);
+  dust.geometry.setDrawRange(0, vertices.length / 4);
+  dust.frustumCulled = false; dust.renderOrder = 6; dust.visible = false;
+  scene.add(dust);
+  return dust;
+}
+
+// Follow the leading place of ten seconds' travel, independent of frame
+// duration and of carries or borrows in the current floor number.
+function floorFocus(rate) {
+  const place = Math.floor(rate + lg(10 / H));
+  return ND - 1 - Math.max(0, Math.min(ND - 1, place));
+}
+
+// Split the digits evenly across two square grids. Block boundaries are
+// proportional so the last subcode is just as full as the first.
+function floorGridLayout(digits) {
+  const count = Math.ceil(Math.sqrt(digits));
+  const side = Math.ceil(Math.sqrt(count));
+  const start = block => Math.floor(block * digits / count);
+  const blockOf = index => Math.ceil((index + 1) * count / digits) - 1;
+  return { count, side, start, blockOf };
+}
+
+// Decimal positions are fixed for the selected page count, most significant first.
+function createFloorMap() {
+  const colors = ['#800000','#ff7100','#006c25','#002afa','#aa00f5',
+                  '#ff0000','#ffda00','#00ff24','#00ffff','#ff00ff'];
+  const { count, side, start, blockOf } = floorGridLayout(ND);
+  const map = $('floorMap');
+  const detail = $('digitDetail'), caption = $('digitCaption');
+  let block = -1, inspecting = false;
+  colors.forEach((color, digit) => {
+    const key = document.createElement('span');
+    key.style.background = color;
+    key.style.color = [0,2,3,4].includes(digit) ? 'white' : 'black';
+    key.textContent = digit;
+    $('digitKey').append(key);
+  });
+
+  // Hash the decimal place with the frame so the two views agree without
+  // generating a million random digits or changing the floor coordinate.
+  let frame = 0, cutoff = 0;
+  function displayDigit(p) {
+    if (p >= cutoff) return S.floor.digit(p);
+    let x = Math.imul(p, 0x9e3779b1) ^ frame;
+    x = Math.imul(x ^ (x >>> 16), 0x7feb352d);
+    x = Math.imul(x ^ (x >>> 15), 0x846ca68b);
+    return ((x ^ (x >>> 16)) >>> 0) % 10;
+  }
+  function update(dt, refresh) {
+    if (ratio !== window.devicePixelRatio) fitGrids();
+    const step = S.mode === 'fall' && !reduced ? S.rate + lg(dt / H) : -Infinity;
+    const next = step >= 3 ? Math.min(Math.floor(step), S.floor.len - 1) : 0;
+    if (!refresh && !next && !cutoff) return;
+    cutoff = next;
+    frame++;
+    draw();
+  }
+
+  // Pack the colors once in the canvas's native RGBA byte order.
+  const palette = new Uint32Array(new Uint8Array([...colors, '#243432'].flatMap(hex =>
+    [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).concat(255))).buffer);
+
+  function raster(id) {
+    const n = side;
+    const canvas = $(id), marker = canvas.nextElementSibling;
+    const source = document.createElement('canvas');
+    source.width = source.height = n;
+    const cells = source.getContext('2d'), ctx = canvas.getContext('2d');
+    const image = cells.createImageData(n, n), pixels = new Uint32Array(image.data.buffer);
+    function blit() {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    }
+    function resize(available, ratio) {
+      // Both the backing store and the displayed grid span an integral
+      // number of physical pixels per cell, even at fractional browser zoom.
+      const cell = Math.max(1, Math.floor((available * ratio + .01) / n));
+      const extent = cell * n;
+      canvas.parentElement.style.width = extent / ratio + 'px';
+      if (canvas.width === extent && canvas.height === extent) return;
+      canvas.width = canvas.height = extent;
+      blit();
+    }
+    function index(e) {
+      const r = canvas.getBoundingClientRect();
+      return Math.floor((e.clientY-r.top)*n/r.height)*n + Math.floor((e.clientX-r.left)*n/r.width);
+    }
+    function paint(length, position, selected) {
+      let dirty = false;
+      for (let i = 0; i < pixels.length; i++) {
+        const p = i < length ? ND - 1 - position(i) : -1;
+        const color = p < 0 ? palette[10] : palette[displayDigit(p)];
+        if (pixels[i] === color) continue;
+        pixels[i] = color;
+        dirty = true;
+      }
+      if (dirty) { cells.putImageData(image, 0, 0); blit(); }
+      marker.hidden = selected < 0;
+      if (!marker.hidden) {
+        marker.style.left = (selected % n)*100/n + '%';
+        marker.style.top = (Math.floor(selected/n))*100/n + '%';
+        marker.style.width = 100/n + '%';
+      }
+    }
+    return { canvas, index, paint, resize };
+  }
+  const overview = raster('digitOverview'), zoom = raster('digitZoom');
+  let ratio = 0;
+  function fitGrids() {
+    ratio = window.devicePixelRatio;
+    const available = $('digitKey').getBoundingClientRect().width;
+    if (!available) return;
+    overview.resize(available, ratio);
+    zoom.resize(available, ratio);
+  }
+  new ResizeObserver(fitGrids).observe($('digitKey'));
+  const following = () => !!tour || S.mode === 'fall';
+  function draw() {
+    const active = floorFocus(S.rate);
+    const auto = following();
+    if (auto) {
+      inspecting = false;
+      block = blockOf(active);
+    } else if (!inspecting) block = -1;
+    overview.paint(count, start, block);
+    detail.hidden = block < 0;
+    if (detail.hidden) return;
+    const first = start(block);
+    zoom.paint(start(block + 1) - first, i => first + i, auto ? active - first : -1);
+    const label = 'Floor Subcode ' + (block + 1);
+    if (caption.textContent !== label) caption.textContent = label;
+  }
+  overview.canvas.onpointermove = e => {
+    if (following()) return;
+    const i = overview.index(e);
+    inspecting = i >= 0 && i < count;
+    block = inspecting ? i : -1;
+    draw();
+  };
+  zoom.canvas.onpointermove = e => {
+    const i = start(block) + zoom.index(e);
+    zoom.canvas.title = i < start(block + 1) && ND - 1 - i >= cutoff ? 'Digit ' + (i+1).toLocaleString('en-US') + ' = ' + S.floor.digit(ND-1-i) : '';
+  };
+  map.onpointerleave = () => { inspecting = false; if (!following()) draw(); };
+  return { update, get inspecting() { return inspecting; } };
 }
 
 /* ───────────────────────────── worker ───────────────────────────── */
@@ -830,15 +1791,24 @@ function randomCoordinate(log) {
   const digits = Math.floor(log) + 1;
   return Big.random(NLIMB, digits, Math.floor(10 ** (log - digits + 5)));
 }
-const NLIMB = Math.ceil(halfLog / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, RAD = .28;
+const NLIMB = Math.ceil(halfLog / 4) + 1, VT = 120 * 0.44704, EYE = 1.65, CROUCH_EYE = .55, RAD = .28;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const S = {
+  crouched: false, eye: EYE, walkSpeed: 0,
   floor: randomCoordinate(floorLog), section: randomCoordinate(sectionLog),
   x: 60 * BAY + 1, y: 0, z: -(EDGE + 1.15), yaw: -1.02, pitch: .02, vx: 0, vy: 0, vz: 0, air: false,
-  mode: 'walk', v: 0, E: 0, acc: 0, und: 0, undS: 0, dive: null, col: null, grab: null,
-  toTop: Infinity, toEnd: Infinity, fell: -Infinity, el: 0, tod: 9 * 3600 + 14 * 60, day: 1, rate: -Infinity, rateS: -Infinity, light: 1,
+  mode: 'walk', v: 0, E: 0, acc: 0, und: 0, undS: 0, col: null, grab: null,
+  toTop: Infinity, toEnd: Infinity, toTopEnd: Infinity,
+  fell: -Infinity, el: 0, tod: 9 * 3600 + 14 * 60, day: 1, rate: -Infinity, rateS: -Infinity, light: 1,
 };
 let ext = null, epoch = 0;
+let rankBase = [0, 0, 0];
+function updateSpines() {
+  U.uTopEnd.value = Math.max(-9e6, Math.min(9e6, S.toTopEnd));
+  const u = U.uSpine.value;
+  if ((tour && tour.n > 0 && tour.phase !== 'landed') || S.und || S.undS || S.col) { u[0] = -1; return; }
+  u.set(rankBase);
+}
 const keys = {}, aim = { x: 0, y: 0 };
 let locked = false, noLock = false, panel = null, hover = null, target = null, started = false;
 
@@ -865,25 +1835,44 @@ function refreshDigits() {
   const a = S.floor.a; for (let i = 0, p = 0; p < digits.length && i < a.length; i++) { let v = a[i]; for (let k = 0; k < 4; k++, p++) { const q = (v / 10) | 0; digits[p] = v - q * 10; v = q; } }
   digitTex.needsUpdate = true; U.uTop.value = S.floor.len - 1;
 }
-function limits() {
+// The top walkway spans the whole building. Only the books end early.
+function sectionLimits() {
   if (!ext) return;
-  S.toTop = Big.diff(ext.floors, S.floor).small(); S.toEnd = Big.diff(ext.sections, S.section).small();
+  S.toEnd = Big.diff(ext.sections, S.section).small();
+  const gap = Big.diff(ext.topSections, S.section);
+  S.toTopEnd = gap.sign * gap.small();
+}
+function advanceSection(n) {
+  spine.shiftRank(rankBase, n * spine.slots);
+  S.toEnd -= n; S.toTopEnd -= n;
+  U.uSecIndex.value = (U.uSecIndex.value + n % LOOP + LOOP) % LOOP;
 }
 function settle() {                              // after any jump: fill in unresolved digits, re-anchor the chunk
   S.floor.scramble(0, S.und); S.section.scramble(0, S.undS); S.und = S.undS = 0; S.acc = 0;
-  if (ext) { if (S.floor.cmp(ext.floors) > 0) S.floor = ext.floors.clone(); if (S.section.cmp(ext.sections) > 0) S.section = ext.sections.clone(); }
-  if (S.floor.small() === 0) S.floor.add(1); if (S.section.small() === 0) S.section.add(1);
-  U.uSecIndex.value = S.section.mod(LOOP); epoch++; refreshDigits(); limits(); save();
+  if (S.floor.small() === 0) S.floor.add(1);
+  if (S.section.small() === 0) S.section.add(1);
+  if (ext) {
+    if (S.floor.cmp(ext.floors) > 0) S.floor = ext.floors.clone();
+    S.toTop = Big.diff(ext.floors, S.floor).small();
+    if (S.section.cmp(ext.sections) > 0) S.section = ext.sections.clone();
+    sectionLimits();
+  }
+  rankBase = spine.spineRank(S.floor.a, S.section.a);
+  U.uSecIndex.value = S.section.mod(LOOP); epoch++; refreshDigits(); save();
 }
-function moveFloor(n) { const o = S.floor.low8(); S.floor.add(n); S.toTop -= n; if (o + n < 0 || o + n >= 1e8) refreshDigits(); }
+function moveFloor(n) {
+  const o = S.floor.low8();
+  S.floor.add(n); S.toTop -= n; spine.shiftRank(rankBase, n * spine.floorStep);
+  if (o + n < 0 || o + n >= 1e8) refreshDigits();
+}
 function moveSection(n) {
   if (n < 0 && S.section.small() <= 1 || n > 0 && S.toEnd <= 0) return false;
-  S.section.add(n); S.toEnd -= n; U.uSecIndex.value = (U.uSecIndex.value + n % LOOP + LOOP) % LOOP; return true;
+  S.section.add(n); advanceSection(n); return true;
 }
 
 /* ── remember the coordinates themselves in this browser ── */
 const db = new Promise(ok => { try { const q = indexedDB.open('exhaustive-library', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } });
-async function save() { const d = await db; if (!d || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, positionKey); } catch {} }
+async function save() { const d = await db; if (!d || tour || S.mode !== 'walk' || !started) return; try { d.transaction('s', 'readwrite').objectStore('s').put({ f: S.floor.a.slice(), s: S.section.a.slice(), x: S.x, z: S.z, yaw: S.yaw, el: S.el, tod: S.tod, day: S.day }, positionKey); } catch {} }
 async function load() { const d = await db; if (!d) return null; return new Promise(ok => { try { const q = d.transaction('s').objectStore('s').get(positionKey); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); } catch { ok(null); } }); }
 
 /* ───────────────────────────── moving on foot ───────────────────────────── */
@@ -891,14 +1880,16 @@ async function load() { const d = await db; if (!d) return null; return new Prom
 const SOLID = [[-400, .15, 0, 10], [2.75, 6.3, 0, .2], [7.5, 400, 0, .2], [11.73, 400, 0, 10], [0, 3, 5.1, 5.4], [2.75, 3, 0, 7], [1.42, 1.48, .5, 3.85], [5.8, 5.9, .2, 2.4], [5.8, 5.9, 3.4, 7], [2.75, 12, 6.8, 7.2],
   [9.9, 11.3, -.45, 0], [3, 3.5, 3, 3.8], [3, 3.65, 1.1, 1.6], [4.28, 4.32, 5.5, 6.8],
   ...[0, 1, 2, 3].map(k => [6.05 + 1.15 * k, 6.95 + 1.15 * k, 4.7, 6.7]), ...[0, 1, 2].map(k => [9.73, 11.68, .7 + 1.3 * k, 1.6 + 1.3 * k])];
+const TOP_SOLID = [...SOLID, [.15, 1.45, 0, .16]];
 const sideOf = () => S.z >= 0 ? 1 : -1;
 function ground(r, d) {                          // storey-relative height of the floor surface (repeats every H)
+  if (S.toTop === 0 && r < 1.45) return 0;
   if (r > 0 && r < 2.8 && d > .3 && d < 5.3) { const t = Math.min((d - .3) / 3.6, 1) * H / 2; return r < 1.45 ? t : -t; }
   return 0;
 }
 function collide() {
   const s = sideOf(), sgn = Math.abs(S.z); let r = S.x - SH, d = sgn - WALL;
-  for (let pass = 0; pass < 2; pass++) for (const [a, A, b, B] of SOLID) {
+  for (let pass = 0; pass < 2; pass++) for (const [a, A, b, B] of (S.toTop === 0 ? TOP_SOLID : SOLID)) {
     const cx = Math.max(a, Math.min(r, A)), cy = Math.max(b, Math.min(d, B)), dx = r - cx, dy = d - cy, q = dx * dx + dy * dy;
     if (q >= RAD * RAD) continue;
     if (q > 1e-9) { const l = Math.sqrt(q); r += dx / l * (RAD - l); d += dy / l * (RAD - l); }
@@ -920,8 +1911,12 @@ function wrapX() {
 // Metres of smear for a speed of 10^L m/s. None up to a sprinting 20 mph, easing in to about a hundredth
 // of a second of exposure by 130 mph. Depends on speed alone, never on frame time.
 function smearAt(L) { const v = 10 ** Math.min(L, 6), k = Math.max(0, Math.min(1, Math.log(v / 9) / Math.log(60 / 9))); return Math.min(600, .011 * v * k * k * (3 - 2 * k)); }
-function walk(dt) {
-  const [wx, wz] = wish(), run = keys.ShiftLeft || keys.ShiftRight ? 4.6 : 1.7, k = 1 - Math.exp(-dt * (S.air ? 2 : 12));
+// Crossing a 3.81 cm upright at 0.25 m/s takes about 152 ms.
+let slowWalkUntil = 0;
+const BOOK_SPEED = 5 * 0.44704; // 5 mph in metres per second
+function walk(dt, now) {
+  const x0 = S.x, z0 = S.z;
+  const [wx, wz] = wish(), run = keys.ShiftLeft || keys.ShiftRight ? 4.6 : now < slowWalkUntil ? .25 : 1.7, k = 1 - Math.exp(-dt * (S.air ? 2 : 12));
   S.vx += (wx * run - S.vx) * k; S.vz += (wz * run - S.vz) * k; S.rateS = -Infinity; S.blur = 0; let jumped = false;
   const inHall = Math.abs(S.z) < WALL;
   if (S.E > 0 && inHall) {                        // time-lapse walking: only the long axis is scaled
@@ -932,15 +1927,30 @@ function walk(dt) {
     else if (Math.abs(S.vx) > .05) {
       const dir = Math.sign(S.vx), n = step - lg(LS); jumped = true; if (U.uBlurX.value < 4) { S.x += dir * 60 * dt; if (S.x < 0) S.x += LS; if (S.x >= LS) S.x -= LS; }
       S.rateS = L - lg(LS); let off = 0;
-      if (n < 9) { S.acc += 10 ** n; const w = Math.floor(S.acc); S.acc -= w; if (w) { off = S.section.add(dir * w); S.toEnd -= dir * w; } }
-      else { off = S.section.addLog(n, dir); S.toEnd = Infinity; S.undS = Math.max(S.undS, (Math.floor(n) - 10) >> 2); }
+      if (n < 9) { S.acc += 10 ** n; const w = Math.floor(S.acc); S.acc -= w; if (w) { off = S.section.add(dir * w); advanceSection(dir * w); } }
+      else {
+        off = S.section.addLog(n, dir);
+        S.undS = Math.max(S.undS, (Math.floor(n) - 10) >> 2);
+        if (!S.undS) { rankBase = spine.spineRank(S.floor.a, S.section.a); sectionLimits(); }
+        else S.toEnd = S.toTopEnd = Infinity;
+      }
       if (off || S.section.small() === 0 || ext && S.section.cmp(ext.sections) >= 0) {
         S.undS = 0; if (dir < 0) { S.section.a.fill(0); S.section.a[0] = 1; S.section.t = 0; S.x = .5; } else { S.section = ext.sections.clone(); S.x = LS - .5; }
         S.E = 0; settle(); toast(dir < 0 ? 'Section 1. The corridor ends in a wall.' : 'The last section. The corridor ends in a wall.');
       }
     }
   } else { S.x += S.vx * dt; S.rate = -Infinity; }
-  S.z += S.vz * dt; if (jumped) S.z = sideOf() * Math.max(EDGE + .45, Math.min(WALL - .75, Math.abs(S.z))); else { collide(); wrapX(); }
+  S.z += S.vz * dt;
+  if (jumped) {
+    S.z = sideOf() * Math.max(EDGE + .45, Math.min(WALL - .75, Math.abs(S.z)));
+    S.walkSpeed = Infinity;
+  } else {
+    collide();
+    // Measure after time scaling and collision, before the section wraps.
+    S.walkSpeed = dt > 0 ? Math.hypot(S.x - x0, S.z - z0) / dt : 0;
+    wrapX();
+    if (S.undS && S.walkSpeed <= BOOK_SPEED) settle();
+  }
   const r = S.x - SH, d = Math.abs(S.z) - WALL, g = ground(r, d);
   if (d < -WALK && S.floor.small() > 1) { S.mode = 'fall'; S.v = Math.max(0, -S.vy); S.fell = -Infinity; return; }
   const lvl = Math.floor((S.y + .5 - g) / H) * H + g;   // highest surface at or just above the feet
@@ -967,7 +1977,6 @@ function fall(dt) {
   if (S.vault > 0) { S.vault -= dt; S.z += S.vz * dt; if (Math.abs(S.z) > EDGE - .3 && S.vault <= 0) S.vault = .05; }
   S.v += 9.81 * (1 - S.v * Math.abs(S.v) / (VT * VT)) * dt;
   const [wx, wz] = wish(); if (S.vault <= 0) { S.x += wx * 7 * dt; S.z = Math.max(-EDGE + .45, Math.min(EDGE - .45, S.z + wz * 7 * dt)); wrapX(); }
-  if (S.dive) dive(dt);
   if (S.col) { collapse(dt); return; }
   const v = Math.max(S.v, 0), L = lg(v + 1e-9) + S.E, step = L + lg(dt / H), R = S.floor.log(); S.rate = L;
   S.fell = ladd(S.fell, L + lg(dt));
@@ -976,7 +1985,7 @@ function fall(dt) {
     if (step + lg(1.2 / dt) > R) { startCollapse(step + lg(4 / dt) > R && S.E > 60 ? 9 : 3); return; }
     S.y -= (.33 + .08 * Math.random()) * H; if (S.y < 0) S.y += H;       // what you see: a capped, wrapped scroll
     if (step < 9) { S.acc += 10 ** step; const n = Math.floor(S.acc); S.acc -= n; if (n) moveFloor(-n); }   // what is true: exact counting
-    else { S.floor.addLog(step, -1); S.toTop = Infinity; const q = Math.max(0, (Math.floor(step) - 10) >> 2); if (q < S.und) S.floor.scramble(q, S.und); S.und = q; }
+    else { S.floor.addLog(step, -1); S.toTop = Infinity; const q = Math.max(0, (Math.floor(step) - 10) >> 2); if (q < S.und) S.floor.scramble(q, S.und); S.und = q; if (!q) rankBase = spine.spineRank(S.floor.a, S.section.a); }
     return;
   }
   while (S.y < 0) { if (S.floor.small() <= 1) { land(); return; } S.y += H; moveFloor(-1); }
@@ -991,19 +2000,13 @@ function collapse(dt) {
   if (S.floor.len > 3 || S.floor.small() > 135) { S.floor.a.fill(0); S.floor.a[0] = 130; S.floor.t = 0; }
   S.col = null; S.E = 0; S.v = VT; setSlider(); settle();
 }
-const cruise = left => S.floor.log() + lg(H) - lg(left) - lg(VT);
-function dive(dt) {
-  const D = S.dive; D.t += dt; const top = cruise(Math.max(600 - D.t, 5));
-  if (S.col) return; if (D.t < 5) S.E = 0; else if (D.t < 20) { const p = (D.t - 5) / 15; S.E = Math.max(0, warpOf(slideOf(top) * p * p * (3 - 2 * p))); } else if (D.t < 561) S.E = Math.max(0, top); else if (S.E > 0) startCollapse(30);
-  setSlider();
-}
 function land() {
-  S.y = 0; S.mode = 'walk'; S.dive = null; S.air = false; S.vx = S.vz = 0; S.rate = -Infinity; const hard = S.v > 14; S.v = 0; settle();
+  S.y = 0; S.mode = 'walk'; S.air = false; S.vx = S.vz = 0; S.rate = -Infinity; const hard = S.v > 14; S.v = 0; settle();
   if (!hard) return; S.day++; S.tod = 6 * 3600; S.pitch = .9;
   fade('That was fatal. You wake on the ground floor at 06:00, unhurt.', 2600);
 }
 function grab() {
-  if (S.mode !== 'fall' || S.vault > 0) return; const was = S.E > 0 || S.col; S.dive = S.col = null; S.E = 0; setSlider(); if (was) settle();
+  if (S.mode !== 'fall' || S.vault > 0) return; const was = S.E > 0 || S.col; S.col = null; S.E = 0; setSlider(); if (was) settle();
   const s = Math.abs(S.z) > 2 ? sideOf() : -Math.cos(S.yaw) >= 0 ? 1 : -1; S.mode = 'grab'; S.grab = { t: 0, y: S.y, z: S.z, s, v: Math.min(S.v, 20) };
 }
 function grabbing(dt) { const g = S.grab; g.t = Math.min(1, g.t + dt / .9); const p = 1 - (1 - g.t) ** 3; S.y = g.y * (1 - p); S.z = g.z + (g.s * (EDGE + 1) - g.z) * p; S.rate = -Infinity; if (g.t >= 1) { S.mode = 'walk'; S.v = 0; S.vx = S.vz = 0; S.air = false; save(); } }
@@ -1012,21 +2015,32 @@ function grabbing(dt) { const g = S.grab; g.t = Math.min(1, g.t + dt / .9); cons
 const EMAX = floorLog + lg(H) - lg(VT) - lg(600);
 const warpOf = s => s <= 0 ? 0 : s <= .6 ? 70 * (s / .6) ** 1.6 : 70 * (EMAX / 70) ** ((s - .6) / .4);
 const slideOf = e => e <= 0 ? 0 : e <= 70 ? .6 * (e / 70) ** .625 : .6 + .4 * lg(e / 70) / lg(EMAX / 70);
-const setSlider = () => { if (document.activeElement !== $('warp') || S.dive || S.col || !S.E) $('warp').value = slideOf(S.E) * 1000; };
-function setWarp(e) { if (S.col) return; S.dive = null; const was = S.E; S.E = Math.max(0, Math.min(e, EMAX)); if (S.E < .02) S.E = 0; if (was > 0 && S.E === 0) settle(); }
+const setSlider = () => { if (document.activeElement !== $('warp') || S.col || !S.E) $('warp').value = slideOf(S.E) * 1000; };
+function setWarp(e) { if (S.col) return; const was = S.E; S.E = Math.max(0, Math.min(e, EMAX)); if (S.E < .02) S.E = 0; if (was > 0 && S.E === 0) settle(); }
 const nudge = d => { setWarp(warpOf(Math.max(0, Math.min(1, slideOf(S.E) + d)))); $('warp').value = slideOf(S.E) * 1000; };
 
 /* ───────────────────────────── aiming, opening, asking ───────────────────────────── */
 const ray = new THREE.Raycaster();
+function hasBook(slot, top, sectionOffset) {
+  return !top || sectionOffset < 0 || (sectionOffset === 0 && slot < spine.lastSlots);
+}
 function pick() {
-  hover = null; target = null; if (S.mode !== 'walk' || panel || S.E > 0) return;
+  hover = null; target = null; if (S.mode !== 'walk' || panel || floorMap.inspecting) return;
   ray.setFromCamera(locked ? { x: 0, y: 0 } : aim, camera); const o = ray.ray.origin, v = ray.ray.direction, s = sideOf(), dz = v.z * s, d0 = Math.abs(o.z) - WALL;
   if (d0 < 0 && dz > .01) {
-    const t = -d0 / dz, x = o.x + v.x * t, y = o.y + v.y * t; if (t > 6 || y < 0 || y > H) return;
+    const t = -d0 / dz, x = o.x + v.x * t, y = o.y + v.y * t; if (y < 0 || y > H) return;
     const sr = Math.floor(x / LS), xs = x - sr * LS, r = xs - SH;
-    if (r < 0) { const bay = Math.floor(xs / BAY), xb = xs - bay * BAY - UP, sh = Math.floor((y - BASE) / PITCH), ys = y - BASE - sh * PITCH, pos = Math.floor(xb / BW); if (xb > 0 && sh >= 0 && sh < 8 && ys > IN && ys < IN + .2413 && pos < 57) hover = { sr, bay, shelf: sh, pos, side: s, near: t < 3.4, slot: (s > 0 ? PER_SIDE : 0) + bay * PER_BAY + sh * BOOKS + pos }; }
-    else if (t < 3.2) target = r > 9.9 && r < 11.3 && y < 2.1 ? 'kiosk' : r > 7.8 && r < 9.4 && y > .2 && y < .65 ? 'slot' : null;
-  } else if (d0 > .2 && S.x - SH > 5.9 && S.x - SH < 12 && S.pitch < .1) target = 'bed';
+    if (sr > S.toEnd || sr < 0 && S.section.small() === 1) return;
+    if (r < 0 && (t > 3 || S.walkSpeed > BOOK_SPEED + 1e-9)) return;
+    if (r < 0) {
+      const bay = Math.floor(xs / BAY), xb = xs - bay * BAY - UP, sh = Math.floor((y - BASE) / PITCH);
+      const ys = y - BASE - sh * PITCH, pos = Math.floor(xb / BW);
+      if (xb <= 0 || sh < 0 || sh >= SHELVES || ys <= IN || ys >= IN + .2413 || pos >= BOOKS) return;
+      const slot = (s > 0 ? PER_SIDE : 0) + bay * PER_BAY + sh * BOOKS + pos;
+      if (hasBook(slot, S.toTop === 0, sr - S.toTopEnd)) hover = { sr, bay, shelf: sh, pos, side: s, slot };
+    }
+    else if (!S.E && t < 3.2) target = r > 9.9 && r < 11.3 && y < 2.1 ? 'kiosk' : r > 7.8 && r < 9.4 && y > .2 && y < .65 ? 'slot' : null;
+  } else if (!S.E && d0 > .2 && S.x - SH > 5.9 && S.x - SH < 12 && S.pitch < .1) target = 'bed';
 }
 const cache = new Map(), keyOf = h => `${epoch}|${S.floor.low8()}|${S.section.low8() + h.sr}|${h.slot}`;
 function fetchBook(h) {
@@ -1041,7 +2055,7 @@ async function openBook(h, mark) {
   R.t = null; R.mark = mark || null; R.page = mark ? Math.floor(mark.at / 3200) : 0; show('reader');
   $('rwhere').textContent = placeText(h.slot); $('page').textContent = '\n'.repeat(19) + ' '.repeat(30) + 'Opening…'; $('rfoot').textContent = '';
   const t = await fetchBook(h); if (panel !== 'reader') return;
-  if (!t) { $('page').textContent = 'This space on the shelf is empty. The last storey is not quite full.'; return; }
+  if (!t) { $('page').textContent = 'That shelf position is empty.'; return; }
   R.t = R.last = t; drawPage();
 }
 function drawPage() {
@@ -1051,7 +2065,7 @@ function drawPage() {
 }
 function placeText(slot) { const s = slot >= PER_SIDE ? 1 : 0, r = slot - s * PER_SIDE; return `Side ${s ? 'B' : 'A'}, bay ${Math.floor(r / PER_BAY) + 1}, shelf ${Math.floor(r % PER_BAY / BOOKS) + 1}, book ${r % BOOKS + 1}`; }
 function interact() {
-  if (hover) { if (hover.near) openBook(hover); else toast('Step closer to take that one.'); return; }
+  if (hover) { openBook(hover); return; }
   if (target === 'kiosk') show('kiosk');
   if (target === 'slot') toast(R.last ? `The slot returns your last book. ${commas(bookChars)} characters checked; it is not the story of your life.` : 'You have no book to post yet.');
   if (target === 'bed') { S.day++; S.el = ladd(S.el, lg(28800)); S.tod = 6 * 3600; fade('You sleep. The lights come on at 06:00.', 1500); }
@@ -1060,14 +2074,18 @@ function interact() {
 /* ───────────────────────────── finding a text ───────────────────────────── */
 const FIX = { '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '…': '...', '\u00a0': ' ', '\t': '    ', '•': '*' };
 function toSymbols(text) {
-  text = text.replace(/\r/g, '').normalize('NFC'); const out = []; let bad = 0;
+  text = text.replace(/\r/g, '').normalize('NFC'); const out = []; let bad = 0, count = 0;
   for (let ch of text) {
-    if (out.length >= bookChars) throw new Error(`This book holds ${commas(bookChars)} characters. Shorten the text or increase pages per book in Help.`);
-    if (ch === '\n') { do out.push(0); while (out.length % 80); continue; }
+    if (ch === '\n') {
+      count += 80 - count % 80;
+      if (count <= bookChars) while (out.length < count) out.push(0);
+      continue;
+    }
     ch = FIX[ch] ?? ch; if (ch.length === 1 && (ch < ' ' || ch > '~')) { const b = ch.normalize('NFD')[0]; ch = b >= ' ' && b <= '~' ? b : (bad++, '?'); } else if (ch.length > 1 && ch !== '...' && ch.trim()) { bad++; ch = '?'; }
-    for (const c of ch) out.push(c.charCodeAt(0) - 32);
+    count += ch.length;
+    if (count <= bookChars) for (const c of ch) out.push(c.charCodeAt(0) - 32);
   }
-  if (out.length > bookChars) throw new Error('The text exceeds the book length.');
+  if (count > bookChars) throw new Error(`Your text needs ${commas(count)} characters, but each book can only hold ${commas(bookChars)}. Shorten the text${pages < 410 ? ' or increase pages per book in Help' : ''}.`);
   return { sym: out, bad };
 }
 let found = null;
@@ -1080,7 +2098,10 @@ async function find() {
       if (addr[1].length > ND || addr[2].length > Math.floor(sectionLog) + 1)
         throw new Error('That address is outside the building. Check your pages per book in Help.');
       place = { floor: Big.parse(addr[1], NLIMB), section: Big.parse(addr[2], NLIMB), slot: Math.min(+addr[3], 2 * PER_SIDE - 1) };
-      if (ext && (place.floor.cmp(ext.floors) > 0 || place.section.cmp(ext.sections) > 0)) throw new Error('That address is outside the building.'); if (!place.floor.small() || !place.section.small()) throw new Error('Floors and sections start at 1.'); }
+      if (ext && (place.floor.cmp(ext.floors) > 0 || place.section.cmp(ext.sections) > 0)) throw new Error('That address is outside the building.'); if (!place.floor.small() || !place.section.small()) throw new Error('Floors and sections start at 1.');
+      if (ext && !hasBook(place.slot, place.floor.cmp(ext.floors) === 0, place.section.cmp(ext.topSections)))
+        throw new Error('That shelf position is empty.');
+    }
     else {
       const { sym, bad } = toSymbols(raw), pad = document.querySelector('input[name=pad]:checked').value, t = new Uint8Array(bookChars); let at = 0;
       if (pad !== 'spaces') for (let i = 0; i < t.length; i++) t[i] = Math.random() * 95; if (pad === 'inside') at = Math.floor(Math.random() * (t.length - sym.length + 1)); t.set(sym, at); mark = { at, len: sym.length };
@@ -1108,11 +2129,31 @@ function describe(p) {
   <dt>Floors away</dt><dd class="num">${f.small() === 0 ? 'none' : `${abbrev(f)} ${via}`}</dd><dt>Sections away</dt><dd class="num">${s.small() === 0 ? 'none' : `${abbrev(s)} ${s.sign > 0 ? 'on' : 'back'}`}</dd>
   <dt>On foot</dt><dd><b>${duration(T)}</b><br><small>16 s a floor up, 12 s down, 3.3 min a section, no sleep${cross ? '. It is on the other side, so the route goes down to floor 1, across, and back up' : ''}.</small></dd></dl><ul>${lines.map(x => `<li>${x}</li>`).join('')}</ul>`;
 }
+function teleportEdge(edge) {
+  const vertical = edge === 'Top' || edge === 'Bottom';
+  const first = () => Big.parse('1', NLIMB);
+  teleport({
+    floor: vertical ? (edge === 'Top' ? ext.floors : first()) : S.floor,
+    section: vertical ? S.section : (edge === 'Start' ? first() : ext.sections),
+    edge, side: sideOf(), x: S.x, yaw: S.yaw
+  });
+}
 function teleport(p, open) {
   hide(); fade('', 420, () => {
-    S.floor = p.floor.clone(); S.section = p.section.clone(); S.E = 0; S.dive = S.col = null; S.mode = 'walk'; S.v = 0; S.vx = S.vz = 0; S.y = 0; S.air = false; S.und = S.undS = 0; setSlider();
+    S.floor = p.floor.clone(); S.section = p.section.clone(); S.E = 0; S.col = null; S.mode = 'walk'; S.v = 0; S.vx = S.vz = 0; S.y = 0; S.air = false; S.und = S.undS = 0; setSlider();
+    S.crouched = false; S.eye = EYE; S.walkSpeed = 0; S.vy = 0; S.rate = S.rateS = -Infinity;
+    aim.x = aim.y = 0; slowWalkUntil = 0;
+    if (p.edge) {
+      // Always land on the walkway, even when leaving a room or a fall.
+      S.z = p.side * (WALL - WALK / 2);
+      S.x = p.edge === 'Start' ? .8 : p.edge === 'End' ? LS - .8 : p.x;
+      S.yaw = p.edge === 'Start' ? -Math.PI / 2 : p.edge === 'End' ? Math.PI / 2 : p.yaw;
+      S.pitch = 0;
+      settle();
+      return;
+    }
     const s = p.slot >= PER_SIDE ? 1 : -1, r = p.slot - (s > 0 ? PER_SIDE : 0), bay = Math.floor(r / PER_BAY), sh = Math.floor(r % PER_BAY / BOOKS), pos = r % BOOKS;
-    S.x = bay * BAY + UP + (pos + .5) * BW; S.z = s * (WALL - 1.05); S.yaw = s > 0 ? Math.PI : 0; S.pitch = Math.atan2(BASE + (sh + .55) * PITCH - EYE, 1.05); aim.x = aim.y = 0; settle();
+    S.x = bay * BAY + UP + (pos + .5) * BW; S.z = s * (WALL - 1.05); S.yaw = s > 0 ? Math.PI : 0; S.pitch = Math.atan2(BASE + (sh + .55) * PITCH - EYE, 1.05); settle();
     if (open) setTimeout(() => openBook({ sr: 0, slot: p.slot }, p.mark), 900);
   });
 }
@@ -1136,7 +2177,7 @@ const FACTS = [
   () => `Your floor number alone would fill ${commas(Math.ceil(S.floor.len / 3200))} ${S.floor.len <= 3200 ? "page" : "pages"} of a ${pages}-page book.`,
   () => `The observable universe has about 10<sup>80</sup> atoms. The number of books here has ${commas(Math.floor(2 * halfLog) + 1)} digits.`,
   () => `If you jumped now and fell at 120 mph, you would land in ${duration(S.floor.log() + lg(H / VT))}.`,
-  () => `There are ${commas(2 * PER_SIDE)} books on this floor between one rest area and the next. Skimming each for ten seconds takes 12½ days.`,
+  () => `A full section holds ${commas(2 * PER_SIDE)} books across both sides. Skimming each for ten seconds takes 12½ days.`,
   () => `The library is as wide as it is tall: about ${pow10(floorLog + lg(H / LY))} light-years.`,
   () => `Pick a book at random every second since the Big Bang and your odds of finding one particular page improve by 17 digits out of ${commas(3200 * lg(95))}.`];
 function perspective() {
@@ -1149,18 +2190,41 @@ function perspective() {
   if (S.col) return 'Braking. The floor number is losing digits from the left. When three are left you will be back at 120 mph.';
   if (S.mode === 'fall') return `Falling in real time, about ${Math.max(0, S.v / H).toFixed(0)} floors a second. At this rate the ground is ${duration(S.floor.log() + lg(H / Math.max(S.v, 1)))} away. Drag the time scale up.`;
   if (S.rate > 1) return `Walking with time sped up: ${speed(S.rate)} along the shelves.`;
-  if (S.floor.small() === 1) return 'The ground floor. This is the only place where you can cross to the other side.';
+  if (S.floor.small() === 1) return 'To reach the other side, use the ground floor or dive across the chasm.';
   return FACTS[Math.floor(performance.now() / 14000) % FACTS.length]();
 }
 const setH = (id, h) => { const e = $(id); if (e._h !== h) e.innerHTML = e._h = h; };
+// Use the same leading base-10,000 limbs for both numbers. This keeps
+// the ratio in range even when the coordinates have millions of digits.
+function positionPercent(position, last) {
+  const top = last.top(), low = Math.max(0, top - 3);
+  let n = 0, d = 0;
+  for (let i = top; i >= low; i--) {
+    n = n * 10000 + position.a[i];
+    d = d * 10000 + last.a[i];
+  }
+  // Coordinates start at 1. At larger scales the unit is below display precision.
+  if (low === 0) { n--; d--; }
+  return (100 * n / d).toFixed(3) + '%';
+}
 let hudT = 0, slowT = 0, clockT = -1;
-function hud(now) {
+const floorMap = createFloorMap();
+function hud(now, dt) {
+  floorMap.update(dt, now - hudT >= 45);
   if (now - hudT < 45) return; hudT = now; const fast = S.mode === 'fall' && S.rate > 3 || S.col;
+  setH('side', sideOf() < 0 ? 'Side A' : 'Side B');
   setH('floor', abbrev(S.floor, fast ? Math.floor(S.rate - lg(H)) : -1)); setH('section', abbrev(S.section, S.rateS > 1 ? Math.floor(S.rateS) : -1));
+  if (ext) {
+    setH('upPct', positionPercent(S.floor, ext.floors));
+    setH('endPct', positionPercent(S.section, ext.sections));
+  }
+  if (tour) return;
   setH('speed', S.mode === 'fall' ? speed(S.rate) : S.rate > -9 ? speed(S.rate) : 'on foot'); setH('scale', S.E ? `× ${S.E < 4 ? commas(10 ** S.E) : pow10(S.E)}` : 'real time');
-  setH('fellrow', S.fell > -9 && S.mode !== 'walk' ? `Fallen ${distance(S.fell)}` : ''); const lk = hover && cache.get(keyOf(hover)), first = lk && lk.done && toChars(lk.done, 0, 22);
-  setH('hint', panel ? '' : S.mode === 'fall' ? (S.vault > 0 ? '' : '<b>F</b> catch a railing') : hover ? `${placeText(hover.slot)}${first ? `<br><code>${esc(first)}</code>` : ''}<br>${hover.near ? '<b>E</b> open' : 'step closer to open'}` : target === 'kiosk' ? '<b>E</b> order something' : target === 'slot' ? '<b>E</b> post your last book' : target === 'bed' ? '<b>E</b> sleep until 06:00' : S.mode === 'walk' && !S.air && Math.abs(S.z) - EDGE < 1.1 && S.floor.small() > 1 && Math.cos(S.yaw) * sideOf() > .2 ? '<b>Space</b> jump over the railing' : '');
-  $('diveb').textContent = S.dive ? `Landing in ${Math.floor(Math.max(0, 600 - S.dive.t) / 60)}:${String(Math.floor(Math.max(0, 600 - S.dive.t) % 60)).padStart(2, '0')}` : 'Fall to the bottom (10 min)';
+  setH('fellrow', S.fell > -9 && S.mode !== 'walk' ? `Fallen ${distance(S.fell)}` : '');
+  const lk = hover && cache.get(keyOf(hover));
+  const first = hover && (lk?.done ? toChars(lk.done, 0, 22)
+    : toChars(spine.preview(rankBase, hover.sr * spine.slots + hover.slot), 0, 8));
+  setH('hint', panel ? '' : S.mode === 'fall' ? (S.vault > 0 ? '' : '<b>F</b> catch a railing') : hover ? `${placeText(hover.slot)}${first ? `<br><code>${esc(first)}</code>` : ''}<br><b>E</b> open` : target === 'kiosk' ? '<b>E</b> order something' : target === 'slot' ? '<b>E</b> post your last book' : target === 'bed' ? '<b>E</b> sleep until 06:00' : S.mode === 'walk' && !S.air && Math.abs(S.z) - EDGE < 1.1 && S.floor.small() > 1 && Math.cos(S.yaw) * sideOf() > .2 ? '<b>Space</b> jump over the railing' : '');
   if (now - slowT > 400) { slowT = now; setH('persp', perspective()); const h = Math.floor(S.tod / 3600), m = Math.floor(S.tod % 3600 / 60); setH('clock', S.E > 2 && S.rate > 2 ? '--:--' : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`); setH('stay', duration(S.el)); }
   if (Math.floor(S.tod) !== clockT && S.mode !== 'fall') { clockT = Math.floor(S.tod); const y = S.el - lg(YEAR); U.uSigns.value.clock(S.tod, 'YEARS HERE', y < 9 ? commas(Math.floor(10 ** y)) : `10^${commas(Math.floor(y))}`); }
 }
@@ -1168,7 +2232,7 @@ function hud(now) {
 /* ───────────────────────────── panels, input ───────────────────────────── */
 let toastT; function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', 5200); }
 function fade(text, ms, mid) { $('fadet').textContent = text; $('fade').className = 'on'; setTimeout(() => { mid && mid(); if (S.pitch > .8) S.pitch = 0; setTimeout(() => $('fade').className = '', text ? ms : 60); }, 380); }
-function show(p) { hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'enter', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
+function show(p) { hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'helpClose', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
 function hide(quiet) { if (!panel) return; $(panel).hidden = true; const was = panel; panel = null; document.body.classList.remove('paneled'); if (!quiet) { document.activeElement?.blur(); if (was === 'help') begin(); lock(); } }
 function lock() { if (noLock) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { noLock = true; } }
 function begin() { if (started) return; started = true; sound(); save(); }
@@ -1178,6 +2242,7 @@ let drag = null;
 canvas.addEventListener('pointerdown', e => { if (panel) { hide(); return; } drag = { x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', () => { const d = drag; drag = null; if (!d || d.m > 5) return; if (locked) { if (hover || target) interact(); else if (S.mode === 'fall') grab(); } else if (noLock && (hover || target)) interact(); else lock(); });
 addEventListener('pointermove', e => {
+  if (tour) return;
   aim.x = e.clientX / innerWidth * 2 - 1; aim.y = 1 - e.clientY / innerHeight * 2; if (panel) return; const k = locked ? .0021 : drag ? -.0034 : 0; if (drag) drag.m += Math.abs(e.movementX) + Math.abs(e.movementY); if (!k) return;
   S.yaw -= e.movementX * k; S.pitch = Math.max(-1.55, Math.min(1.55, S.pitch - e.movementY * k));
 });
@@ -1185,6 +2250,22 @@ canvas.addEventListener('wheel', e => { e.preventDefault(); nudge(-Math.sign(e.d
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('keydown', e => {
+  if (tour) {
+    if (e.code === 'Escape') { e.preventDefault(); if (tour.phase !== 'landed' || tour.bookError) closeTour(); }
+    else if (e.code === 'Tab') {
+      e.preventDefault();
+      const controls = [$('tourClose'), $('tourNext'), $('tourBook')].filter(b => !b.hidden && !b.disabled);
+      if (!controls.length) return;
+      const i = controls.indexOf(document.activeElement);
+      controls[(i + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+    } else if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat && tour.phase === 'landed') readFallBook();
+      else if (!e.repeat && document.activeElement === $('tourClose')) closeTour();
+      else if (!e.repeat && !$('tourNext').disabled) tourPress();
+    }
+    return;
+  }
   const typing = /TEXTAREA|INPUT/.test(e.target.tagName) && e.target.type !== 'range';
   if (e.code === 'Escape') { if (panel) { e.preventDefault(); hide(); } return; }
   if (typing) { if (e.code === 'Enter' && e.target.id === 'q' && (e.metaKey || e.ctrlKey)) find(); return; }
@@ -1194,14 +2275,19 @@ addEventListener('keydown', e => {
   if (e.target.type === 'range' && /Arrow|Space/.test(e.code)) e.target.blur();
   if (/Arrow|Space|Slash|Tab/.test(e.code) && !(e.code === 'Tab' && !locked) && !(e.code === 'Space' && e.target.tagName === 'BUTTON')) e.preventDefault();
   keys[e.code] = true; if (e.repeat && !/Bracket/.test(e.code)) return;
+  if (e.code === 'KeyC' && S.mode === 'walk' && !S.air) S.crouched = !S.crouched;
   if (e.code === 'Space' && e.target.tagName !== 'BUTTON') jump(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') grab(); if (e.code === 'Slash') show('find'); if (e.code === 'KeyH') show('help');
   if (e.code === 'BracketRight') nudge(.012); if (e.code === 'BracketLeft') nudge(-.012); if (e.code === 'KeyM') { muted = !muted; toast(muted ? 'Sound off' : 'Sound on'); }
   if (e.code === 'KeyL') { const day = S.tod >= 21600 && S.tod < 79200; S.tod = day ? 79200 : 21600; toast(day ? '22:00. Lights out.' : '06:00. Lights on.'); }
 });
 $('warp').addEventListener('input', e => { setWarp(warpOf(e.target.value / 1000)); if (S.mode === 'walk' && S.E > 0) toast('Time is sped up. Walk along the shelves, or jump the railing.'); });
 $('warp').addEventListener('change', e => e.target.blur());
-$('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find; $('enter').onclick = () => hide();
-$('diveb').onclick = e => { e.target.blur(); begin(); if (S.dive || S.col) return; if (S.mode === 'walk' && !startFall()) return; if (S.mode === 'fall') { S.dive = { t: S.E > 0 ? 20 : 0 }; S.pitch = -.35; } };
+$('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find;
+$('diveb').onclick = startTour;
+$('tourClose').onclick = closeTour;
+$('tourNext').onclick = tourPress;
+$('tourBook').onclick = readFallBook;
+document.addEventListener('visibilitychange', () => { if (tour) tour.last = performance.now(); });
 $('rand').onclick = () => { const f = randomCoordinate(floorLog), s = randomCoordinate(sectionLog); found = { floor: f, section: s, slot: Math.floor(Math.random() * 2 * PER_SIDE) }; $('result').innerHTML = '<div class="row"><button id="tele" class="primary">Teleport there</button></div>' + describe(found); $('tele').onclick = () => teleport(found, true); };
 $('rprev').onclick = () => { R.page--; drawPage(); }; $('rnext').onclick = () => { R.page++; drawPage(); }; $('pnum').onchange = e => { R.page = (parseInt(e.target.value) || 1) - 1; drawPage(); };
 document.querySelectorAll('.close').forEach(b => b.onclick = () => hide());
@@ -1212,18 +2298,24 @@ let wind, muted = false;
 function sound() { try { const c = new AudioContext(), b = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .97 + (Math.random() * 2 - 1) * .1; d[i] = l; } const s = c.createBufferSource(); s.buffer = b; s.loop = true; const q = c.createBiquadFilter(); q.type = 'bandpass'; q.Q.value = .5; const g = c.createGain(); g.gain.value = 0; s.connect(q).connect(g).connect(c.destination); s.start(); wind = { c, q, g }; } catch { } }
 
 /* ───────────────────────────── frame ───────────────────────────── */
+const dust = makeTourDust();
 let last = performance.now(), hoverT = 0, hoverK = '', bob = 0, saveT = 0, slowFrames = 0;
 function frame(now) {
   const real = Math.min((now - last) / 1000, .1), dt = Math.min(real, .05); last = now;
-  if (S.mode === 'walk') walk(dt); else if (S.mode === 'fall') fall(dt); else grabbing(dt);
+  if (tour) tickTour(now);
+  else if (S.mode === 'walk') walk(dt, now); else if (S.mode === 'fall') fall(dt); else grabbing(dt);
   const moving = S.rate > 1 && S.E > 0; S.el = ladd(S.el, lg(dt + 1e-9) + (moving ? S.E : 0)); if (!moving || S.E < 2) { S.tod += dt * (moving ? 10 ** S.E : 1); if (S.tod >= 86400) { S.tod -= 86400; S.day++; } }
   const on = (S.tod >= 21600 && S.tod < 79200) || moving && S.E > 2; S.light += ((on ? 1 : .035) - S.light) * (1 - Math.exp(-dt * 5)); U.uLight.value = S.light;
 
   // camera and chunk anchors
   const sp = Math.hypot(S.vx, S.vz); if (S.mode === 'walk' && !S.air && !reduced) bob += dt * sp * 3.4; const shake = S.mode === 'fall' && !reduced ? Math.min(1, Math.max(0, S.v) / VT) * .012 : 0;
-  camera.position.set(S.x, S.y + EYE + Math.sin(bob * 2) * .018 * Math.min(1, sp), S.z); camera.rotation.set(S.pitch + (Math.random() - .5) * shake, S.yaw + (Math.random() - .5) * shake, 0);
-  const fov = 70 + (S.mode === 'fall' ? 12 * Math.min(1, Math.max(0, S.v) / VT) + (S.E > 0 ? 10 : 0) : 20 * U.uWarp.value); if (Math.abs(fov - camera.fov) > .05) { camera.fov += (fov - camera.fov) * .08; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
+  if (S.mode !== 'walk' || S.air) S.crouched = false;
+  const targetEye = S.crouched ? CROUCH_EYE : EYE;
+  S.eye += (targetEye - S.eye) * (reduced ? 1 : 1 - Math.exp(-15 * dt));
+  camera.position.set(S.x, S.y + S.eye + Math.sin(bob * 2) * .018 * Math.min(1, sp), S.z); camera.rotation.set(S.pitch + (Math.random() - .5) * shake, S.yaw + (Math.random() - .5) * shake, 0);
+  const fov = tour && !reduced && tour.phase !== 'landed' ? 70 + 15 * Math.min(1, tour.age / 10) + 8 * tour.pulse : 70 + (S.mode === 'fall' ? 12 * Math.min(1, Math.max(0, S.v) / VT) + (S.E > 0 ? 10 : 0) : 20 * U.uWarp.value); if (Math.abs(fov - camera.fov) > .05) { camera.fov += (fov - camera.fov) * .08; camera.updateProjectionMatrix(); } camera.updateMatrixWorld();
   const fs = S.floor.small(), ss = S.section.small();
+  updateSpines();
   U.uFloorLow.value = S.floor.low8(); U.uSecLow.value = S.section.low8(); U.uI.value.set(Math.max(-9e6, 1 - fs), Math.min(9e6, S.toTop)); U.uX.value.set(Math.max(-9e6, (1 - ss) * LS), Math.min(9e6, (S.toEnd + 1) * LS)); U.uTime.value = now / 1000; U.uSecRel.value = Math.floor(S.x / LS + .5 - SH / LS);
   world.ground.visible = fs < KF + 9; world.ground.position.set(S.x, (1 - fs) * H - .012, 0); world.roof.visible = S.toTop < KF + 9; world.roof.position.set(S.x, (S.toTop + 1) * H - .02, 0);
   world.endA.visible = ss < 9; world.endA.position.set((1 - ss) * LS, S.y, 0); world.endB.visible = S.toEnd < 9; world.endB.position.set((S.toEnd + 1) * LS, S.y, 0);
@@ -1233,11 +2325,19 @@ function frame(now) {
   U.uSmear.value = Math.min(B, 4); U.uBlurX.value = B < .002 ? 0 : B <= 4 ? B / 16 : B - 3.75; world.posts.material.depthWrite = B < .02;
   const side = S.mode === 'walk' && S.blur > 0 ? S.rate : -Infinity, wt = Math.max(0, Math.min(1, (side - 2.3) / 3)); U.uWarp.value += (wt - U.uWarp.value) * (1 - Math.exp(-dt * 7)); if (U.uWarp.value < .002) U.uWarp.value = 0;
   U.uFlowX.value += dt * Math.sign(S.vx) * (reduced ? 1 : 6 + 16 * wt);
-  const fl = S.mode === 'fall' ? S.rate - lg(VT) : -9, st = fl > .02 ? Math.min(1, .25 + fl * 1.1) : fl > -.2 ? .12 : 0; U.uStreak.value += (st - U.uStreak.value) * .12; world.streak.visible = U.uStreak.value > .01; U.uFlow.value = (U.uFlow.value + dt * (reduced ? .15 : 1.6 + Math.min(4, Math.max(0, fl) * .2))) % 4096; const hl = S.mode === 'fall' ? fl : side - lg(VT); if (hl > -9) U.uHue.value = Math.max(0, hl < 70 ? hl / 60 : 1 + lg(hl / 70) / 4.27);
+  const fl = S.mode === 'fall' ? S.rate - lg(VT) : -9, st = tour?.phase === 'ramp' ? .12 + .88 * Math.max(0, fl) : fl > .02 ? Math.min(1, .25 + fl * 1.1) : fl > -.2 ? .12 : 0; U.uStreak.value += (st - U.uStreak.value) * .12; world.streak.visible = U.uStreak.value > .01; U.uFlow.value = (U.uFlow.value + dt * (reduced ? .15 : 1.6 + Math.min(4, Math.max(0, fl) * .2))) % 4096; const hl = S.mode === 'fall' ? fl : side - lg(VT); if (hl > -9) U.uHue.value = Math.max(0, hl < 70 ? hl / 60 : 1 + lg(hl / 70) / 4.27);
 
-  pick(); const k = hover ? keyOf(hover) : ''; if (k !== hoverK) { hoverK = k; hoverT = now; } else if (hover && hover.near && now - hoverT > 260 && !cache.has(k) && !jobs.size) fetchBook(hover);
+  if (!tour) pick();
+  if (hover) slowWalkUntil = now + 220;
+  const k = hover ? keyOf(hover) : ''; if (k !== hoverK) { hoverK = k; hoverT = now; } else if (hover && now - hoverT > 260 && !cache.has(k) && !jobs.size) fetchBook(hover);
   if (hover) { U.uHovA.value.set(0, hover.side, hover.sr); U.uHovB.value.set(hover.bay, hover.shelf, hover.pos); } else U.uHovA.value.x = 9999;
-  draw(scene, camera, U.uSmear.value); hud(now);
+  dust.visible = !!tour && tour.phase !== 'landed' && !reduced;
+  if (dust.visible) {
+    const u = dust.material.uniforms;
+    u.travel.value = tour.dust; u.burst.value = tour.pulse;
+    u.power.value = tour.phase === 'freefall' ? Math.max(0, 1 - (finalDrop - tour.remaining) * 2) : Math.min(1, tour.n / 24);
+  }
+  draw(scene, camera, U.uSmear.value); hud(now, dt);
   if (wind) { const w = muted ? 0 : S.mode === 'fall' ? Math.max(0, S.v) / VT : U.uWarp.value * .7; wind.g.gain.setTargetAtTime(w * .5 + (muted ? 0 : .012), wind.c.currentTime, .15); wind.q.frequency.setTargetAtTime(180 + 700 * w + Math.min(900, Math.max(0, fl) * 8), wind.c.currentTime, .2); }
   if (now - saveT > 20000) { saveT = now; save(); }
   if (real > .034 && !document.hidden) { if (++slowFrames > 50 && quality > .8) { quality = Math.max(.8, quality * .8); slowFrames = 0; resize(); } } else slowFrames = Math.max(0, slowFrames - .5);
@@ -1245,9 +2345,29 @@ function frame(now) {
 addEventListener('pagehide', save);
 
 const kept = await load();
-if (kept && kept.f.length === NLIMB) { S.floor = new Big(kept.f); S.section = new Big(kept.s); S.x = kept.x; S.z = Math.sign(kept.z || 1) * Math.max(EDGE + 1, Math.min(Math.abs(kept.z), WALL - .5)); S.yaw = kept.yaw; S.el = kept.el; S.tod = kept.tod; S.day = kept.day; $('enter').textContent = 'Carry on where you left off'; }
-settle(); panel = 'help'; document.body.classList.add('paneled'); renderer.setAnimationLoop(frame);
-ask({ op: 'extent' }).then(e => { ext = { floors: new Big(e.floors), sections: new Big(e.sections) }; settle(); document.body.dataset.ready = 1; });
+if (kept && kept.f.length === NLIMB) { S.floor = new Big(kept.f); S.section = new Big(kept.s); S.x = kept.x; S.z = Math.sign(kept.z || 1) * Math.max(EDGE + 1, Math.min(Math.abs(kept.z), WALL - .5)); S.yaw = kept.yaw; S.el = kept.el; S.tod = kept.tod; S.day = kept.day; }
+settle();
+const helpKey = 'exhaustive-library.helpSeen';
+let firstVisit = true;
+try {
+  firstVisit = !localStorage.getItem(helpKey);
+  if (firstVisit) localStorage.setItem(helpKey, '1');
+} catch { /* Keep help available if browser storage is disabled. */ }
+if (firstVisit) show('help');
+else {
+  // Audio needs a user gesture even when there's no welcome panel.
+  addEventListener('pointerdown', begin, { once: true });
+  addEventListener('keydown', begin, { once: true });
+}
+renderer.setAnimationLoop(frame);
+ask({ op: 'extent' }).then(e => { ext = { floors: new Big(e.floors), sections: new Big(e.sections), topSections: new Big(e.topSections) }; settle();
+  $('diveb').disabled = false;
+  for (const button of $('jumps').querySelectorAll('button')) {
+    button.disabled = false;
+    button.onclick = () => { button.blur(); begin(); teleportEdge(button.textContent); };
+  }
+  document.body.dataset.ready = 1;
+});
 globalThis.library = { S, U, find, teleport, startFall, setWarp, grab, openBook, show, hide, pick, Big, frame, get hover() { return hover; }, get ext() { return ext; }, get found() { return found; }, renderer };
 
 { const T = [[0, 'real time'], [6.75, 'light'], [25.2, 'universe / s'], [68.5, 'universe / Planck time'], [EMAX, 'bottom in 10 min']]; $('ticks').innerHTML = T.map(([e, t]) => `<span style="left:${slideOf(e) * 100}%">${t}</span>`).join(''); }

@@ -24,8 +24,12 @@ class Big {
   log() { const t = this.top(); let v = 0; for (let i = t; i > t - 5; i--) v = v * 10000 + (i >= 0 ? this.a[i] : 0); return v ? Math.log10(v) + (t - 4) * 4 : -Infinity; }
   small() { return this.top() > 2 ? Infinity : this.a[0] + this.a[1] * 1e4 + this.a[2] * 1e8; }
   cmp(b) { for (let i = this.a.length - 1; i >= 0; i--) if (this.a[i] !== b.a[i]) return this.a[i] < b.a[i] ? -1 : 1; return 0; }
-  add(v, q = 0) {                               // add signed integer v·10000^q, |v| < 9e15
-    for (let i = q; v !== 0 && i < this.a.length; i++) { const s = this.a[i] + v, c = Math.floor(s / 10000); this.a[i] = s - c * 10000; v = c; if (i > this.t && this.a[i]) this.t = i; }
+  add(v, q = 0) {
+    for (let i = q; v !== 0 && i < this.a.length; i++) {
+      const s = this.a[i] + v, c = Math.floor(s / 10000), next = s - c * 10000;
+      this.a[i] = next; v = c;
+      if (i > this.t && next) this.t = i;
+    }
     return v;                                   // nonzero = ran off the end
   }
   addLog(L, sign) {                             // add ±10^L
