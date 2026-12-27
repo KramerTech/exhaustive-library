@@ -2542,7 +2542,11 @@ function frame(now) {
     u.power.value = tour.phase === 'freefall' ? Math.max(0, 1 - (finalDrop - tour.remaining) * 2) : Math.min(1, tour.n / 24);
   }
   draw(scene, camera, U.uSmear.value); hud(now, dt);
-  if (wind) { const w = muted ? 0 : S.mode === 'fall' ? Math.max(0, S.v) / VT : U.uWarp.value * .7; wind.g.gain.setTargetAtTime(w * .5 + (muted ? 0 : .012), wind.c.currentTime, .15); wind.q.frequency.setTargetAtTime(180 + 700 * w + Math.min(900, Math.max(0, fl) * 8), wind.c.currentTime, .2); }
+  if (wind) {
+    const w = !muted && S.mode === 'fall' ? Math.max(0, S.v) / VT : 0;
+    wind.g.gain.setTargetAtTime(w * .5, wind.c.currentTime, w ? .15 : .01);
+    wind.q.frequency.setTargetAtTime(180 + 700 * w + Math.min(900, Math.max(0, fl) * 8), wind.c.currentTime, .2);
+  }
   if (now - saveT > 20000) { saveT = now; save(); }
   if (real > .034 && !document.hidden) { if (++slowFrames > 50 && quality > .8) { quality = Math.max(.8, quality * .8); slowFrames = 0; resize(); } } else slowFrames = Math.max(0, slowFrames - .5);
 }
