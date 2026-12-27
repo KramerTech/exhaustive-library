@@ -145,6 +145,79 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   body:not(.touring) #digitDetail { grid-column:2; grid-row:2/4; }
   body:not(.touring) #digitDetail hr { position:absolute; left:-4px; width:1px; height:100%; margin:0; }
 }
+
+#touchControls,#touchMore,#touchHelp { display:none; }
+.touch { --pad:clamp(84px,min(30vw,29svh),136px); }
+.touch button { touch-action:manipulation; min-height:42px; }
+.touch input,.touch textarea { font-size:16px; }
+.touch #help .keys,.touch #hint,.touch #persp,.touch #when { display:none; }
+.touch #touchHelp { display:block; margin:12px 0 0; color:var(--sage); }
+.touch #helpClose,.touch #tourClose { width:42px; }
+.touch .panel { padding:14px; }
+.touch .panel h1 { font-size:25px; }
+.touch.paneled #hud { visibility:hidden; }
+.touch:not(.paneled):not(.touring):not(.moreOpen) #touchControls {
+  position:fixed; inset:auto max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#touchControls > * { pointer-events:auto; touch-action:none; }
+.stick { position:relative; width:var(--pad); aspect-ratio:1; border:1px solid #f6e8bd91;
+  background:radial-gradient(circle,#0d272655 40%,#09201fc4); border-radius:50%; box-shadow:0 2px 12px #0004,inset 0 0 0 5px #fff1; }
+.stick i { position:absolute; inset:32%; border:1px solid #fff9; background:#f4ecd5ad; border-radius:50%; box-shadow:0 2px 8px #0006; }
+.stick span { position:absolute; bottom:6%; width:100%; text-align:center; font:600 11px var(--body); color:var(--bone); text-shadow:0 1px 3px black; }
+.stick.active span { opacity:0; }
+.stick.active i { background:var(--brass); }
+#touchAction { padding:9px 6px; width:min(27vw,112px); min-height:46px; font-size:13px; }
+.touch:not(.paneled):not(.moreOpen) #cross { opacity:1; box-shadow:0 0 0 1px #000a; }
+.touch:not(.touring) #hud { display:flex; flex-direction:column; align-items:center; padding:8px; gap:6px; }
+.touch:not(.touring) #addr { padding:5px 10px; }
+.touch:not(.touring) #progress { margin:0; padding:0; border:0; gap:4px 12px; justify-content:center; }
+.touch #progress,.touch #progress b { font-size:11px; }
+.touch:not(.touring):not(.moreOpen) :is(#addr dl,#bottom,#floorMap,#findb,#jumps) { display:none; }
+.touch #touchMore { display:block; }
+.touch #btns > div { justify-content:center; gap:5px; }
+.touch #btns button { padding:7px 10px; font-size:13px; }
+.touch.moreOpen #hud { background:#071e1dee; pointer-events:auto; overflow:auto; }
+.touch.moreOpen #btns { order:-1; position:sticky; top:0; z-index:1; background:var(--ink); padding:4px; }
+.touch.moreOpen #bottom { display:block; width:min(100%,400px); }
+.touch.moreOpen #floorMap { --mapSize:160px; align-self:center; }
+.touch #addr .num { font-size:11px; }
+.touch #addr .num i { margin:0 2px; font-size:10px; padding:1px 3px; }
+.touch #reader { width:min(96vw,760px); height:min(94dvh,860px); max-height:96dvh; padding:10px;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+.touch #page { width:100%; height:auto; min-height:0; overflow:auto; overscroll-behavior:contain; font-size:14px;
+  white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; user-select:text; -webkit-user-select:text; }
+.touch #reader footer { gap:6px; }
+.touch #reader button { padding:7px 9px; }
+.touch #rfoot { display:none; }
+.touch #pnum { width:52px; }
+.touch #tourCard { grid-template-rows:42px minmax(0,1fr) 10px 48px 56px; }
+.touch #tourCopy { padding:6px 0; }
+.touch #tourReadings { margin-bottom:4px; }
+.touch #tourTitle { font-size:21px; }
+@media(max-width:960px) and (min-height:571px) {
+  .touch.touring #hud { gap:6px; padding:8px; }
+  .touch.touring #floorMap { --mapSize:min(112px,13svh); padding:5px; }
+  .touch.touring #tour { padding-top:calc(166px + min(112px,13svh)); }
+}
+@media(max-height:570px) {
+  .touch #tourCard { padding:6px 10px; grid-template-rows:42px minmax(0,1fr) 6px 38px 48px; }
+  .touch #tourCard :is(#tourNext,#tourBook) { min-height:46px; padding:4px; }
+  .touch.touring #hud { padding:6px; gap:5px; }
+  .touch.touring #addr dl { display:none; }
+  .touch.touring #progress { border:none; margin:0; padding:0; gap:3px 8px; }
+  .touch.touring #floorMap { --mapSize:min(16vw,calc(50svh - 78px)); padding:6px; gap:4px 12px; grid-template-columns:auto auto; }
+  .touch.touring #digitDetail { grid-row:2/4; grid-column:2; }
+  .touch.touring #digitDetail hr { position:absolute; left:-6px; width:1px; height:100%; margin:0; }
+  .touch.moreOpen #floorMap { --mapSize:120px; }
+}
+@media(max-height:570px) and (orientation:portrait) {
+  .touch.touring #addr { max-width:100%; }
+  .touch.touring #floorMap { --mapSize:min(26vw,14svh); }
+  .touch.touring #tour { padding:calc(116px + min(26vw,14svh)) 8px 8px; }
+  .touch.touring #tourCard { height:100%; }
+}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 </head>
@@ -166,7 +239,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
     </div>
   </div>
   <div id="btns">
-    <div><button id="findb">Find a book</button><button id="diveb" disabled>How big is this library?</button><button id="helpb">Help</button></div>
+    <div><button id="findb">Find a book</button><button id="diveb" disabled>How big is this library?</button><button id="helpb">Help</button><button id="touchMore" aria-expanded="false">More</button></div>
     <div id="jumps" role="group" aria-label="Teleport to">
       <span>Teleport to</span>
       <button disabled>Top</button><button disabled>Bottom</button><button disabled>Start</button><button disabled>End</button>
@@ -179,6 +252,11 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
       <div class="ticks" id="ticks"></div></div>
     <div id="when" class="card"><div id="clock"></div><small>Here for <span id="stay"></span></small></div>
   </div>
+</div>
+<div id="touchControls">
+  <div class="stick" id="movePad" role="group" aria-label="Move"><i></i><span>Move</span></div>
+  <button id="touchAction">Crouch</button>
+  <div class="stick" id="lookPad" role="group" aria-label="Look"><i></i><span>Look</span></div>
 </div>
 <div id="cross"></div><div id="hint"></div>
 <section id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
@@ -202,6 +280,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   <h1>The Exhaustive Library</h1>
   <p>Every book that can be typed is on a shelf here: <span id="lengthLabel"></span> each, 95 characters to choose from. The building is finite, square, and about 10<sup id="sizeExponent"></sup> light-years on a side. You are somewhere in the middle.</p>
   <form class="row" style="margin-bottom:16px"><label>Pages per book (1–410) <input id="pages" name="pages" type="number" required min="1" max="410" style="width:76px"></label><button>Apply &amp; reload</button></form>
+  <p id="touchHelp">Use the left stick to walk and the right stick to look around. Tap a nearby book or aim the center dot at its spine and tap <b>Open book</b>. Try <b>How big is this library?</b> for a guided fall. Tap <b>More</b> for search and teleport controls.</p>
   <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run, <kbd>C</kbd> crouch</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
 </section>
 <section id="find" class="panel" hidden><button class="close">Close</button><h2>Find a book</h2><p>Type anything. The book that contains it already has a shelf.</p>

@@ -145,6 +145,79 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   body:not(.touring) #digitDetail { grid-column:2; grid-row:2/4; }
   body:not(.touring) #digitDetail hr { position:absolute; left:-4px; width:1px; height:100%; margin:0; }
 }
+
+#touchControls,#touchMore,#touchHelp { display:none; }
+.touch { --pad:clamp(84px,min(30vw,29svh),136px); }
+.touch button { touch-action:manipulation; min-height:42px; }
+.touch input,.touch textarea { font-size:16px; }
+.touch #help .keys,.touch #hint,.touch #persp,.touch #when { display:none; }
+.touch #touchHelp { display:block; margin:12px 0 0; color:var(--sage); }
+.touch #helpClose,.touch #tourClose { width:42px; }
+.touch .panel { padding:14px; }
+.touch .panel h1 { font-size:25px; }
+.touch.paneled #hud { visibility:hidden; }
+.touch:not(.paneled):not(.touring):not(.moreOpen) #touchControls {
+  position:fixed; inset:auto max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  display:flex; align-items:center; justify-content:space-between; pointer-events:none;
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+#touchControls > * { pointer-events:auto; touch-action:none; }
+.stick { position:relative; width:var(--pad); aspect-ratio:1; border:1px solid #f6e8bd91;
+  background:radial-gradient(circle,#0d272655 40%,#09201fc4); border-radius:50%; box-shadow:0 2px 12px #0004,inset 0 0 0 5px #fff1; }
+.stick i { position:absolute; inset:32%; border:1px solid #fff9; background:#f4ecd5ad; border-radius:50%; box-shadow:0 2px 8px #0006; }
+.stick span { position:absolute; bottom:6%; width:100%; text-align:center; font:600 11px var(--body); color:var(--bone); text-shadow:0 1px 3px black; }
+.stick.active span { opacity:0; }
+.stick.active i { background:var(--brass); }
+#touchAction { padding:9px 6px; width:min(27vw,112px); min-height:46px; font-size:13px; }
+.touch:not(.paneled):not(.moreOpen) #cross { opacity:1; box-shadow:0 0 0 1px #000a; }
+.touch:not(.touring) #hud { display:flex; flex-direction:column; align-items:center; padding:8px; gap:6px; }
+.touch:not(.touring) #addr { padding:5px 10px; }
+.touch:not(.touring) #progress { margin:0; padding:0; border:0; gap:4px 12px; justify-content:center; }
+.touch #progress,.touch #progress b { font-size:11px; }
+.touch:not(.touring):not(.moreOpen) :is(#addr dl,#bottom,#floorMap,#findb,#jumps) { display:none; }
+.touch #touchMore { display:block; }
+.touch #btns > div { justify-content:center; gap:5px; }
+.touch #btns button { padding:7px 10px; font-size:13px; }
+.touch.moreOpen #hud { background:#071e1dee; pointer-events:auto; overflow:auto; }
+.touch.moreOpen #btns { order:-1; position:sticky; top:0; z-index:1; background:var(--ink); padding:4px; }
+.touch.moreOpen #bottom { display:block; width:min(100%,400px); }
+.touch.moreOpen #floorMap { --mapSize:160px; align-self:center; }
+.touch #addr .num { font-size:11px; }
+.touch #addr .num i { margin:0 2px; font-size:10px; padding:1px 3px; }
+.touch #reader { width:min(96vw,760px); height:min(94dvh,860px); max-height:96dvh; padding:10px;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+.touch #page { width:100%; height:auto; min-height:0; overflow:auto; overscroll-behavior:contain; font-size:14px;
+  white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; user-select:text; -webkit-user-select:text; }
+.touch #reader footer { gap:6px; }
+.touch #reader button { padding:7px 9px; }
+.touch #rfoot { display:none; }
+.touch #pnum { width:52px; }
+.touch #tourCard { grid-template-rows:42px minmax(0,1fr) 10px 48px 56px; }
+.touch #tourCopy { padding:6px 0; }
+.touch #tourReadings { margin-bottom:4px; }
+.touch #tourTitle { font-size:21px; }
+@media(max-width:960px) and (min-height:571px) {
+  .touch.touring #hud { gap:6px; padding:8px; }
+  .touch.touring #floorMap { --mapSize:min(112px,13svh); padding:5px; }
+  .touch.touring #tour { padding-top:calc(166px + min(112px,13svh)); }
+}
+@media(max-height:570px) {
+  .touch #tourCard { padding:6px 10px; grid-template-rows:42px minmax(0,1fr) 6px 38px 48px; }
+  .touch #tourCard :is(#tourNext,#tourBook) { min-height:46px; padding:4px; }
+  .touch.touring #hud { padding:6px; gap:5px; }
+  .touch.touring #addr dl { display:none; }
+  .touch.touring #progress { border:none; margin:0; padding:0; gap:3px 8px; }
+  .touch.touring #floorMap { --mapSize:min(16vw,calc(50svh - 78px)); padding:6px; gap:4px 12px; grid-template-columns:auto auto; }
+  .touch.touring #digitDetail { grid-row:2/4; grid-column:2; }
+  .touch.touring #digitDetail hr { position:absolute; left:-6px; width:1px; height:100%; margin:0; }
+  .touch.moreOpen #floorMap { --mapSize:120px; }
+}
+@media(max-height:570px) and (orientation:portrait) {
+  .touch.touring #addr { max-width:100%; }
+  .touch.touring #floorMap { --mapSize:min(26vw,14svh); }
+  .touch.touring #tour { padding:calc(116px + min(26vw,14svh)) 8px 8px; }
+  .touch.touring #tourCard { height:100%; }
+}
 </style>
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
 </head>
@@ -166,7 +239,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
     </div>
   </div>
   <div id="btns">
-    <div><button id="findb">Find a book</button><button id="diveb" disabled>How big is this library?</button><button id="helpb">Help</button></div>
+    <div><button id="findb">Find a book</button><button id="diveb" disabled>How big is this library?</button><button id="helpb">Help</button><button id="touchMore" aria-expanded="false">More</button></div>
     <div id="jumps" role="group" aria-label="Teleport to">
       <span>Teleport to</span>
       <button disabled>Top</button><button disabled>Bottom</button><button disabled>Start</button><button disabled>End</button>
@@ -179,6 +252,11 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
       <div class="ticks" id="ticks"></div></div>
     <div id="when" class="card"><div id="clock"></div><small>Here for <span id="stay"></span></small></div>
   </div>
+</div>
+<div id="touchControls">
+  <div class="stick" id="movePad" role="group" aria-label="Move"><i></i><span>Move</span></div>
+  <button id="touchAction">Crouch</button>
+  <div class="stick" id="lookPad" role="group" aria-label="Look"><i></i><span>Look</span></div>
 </div>
 <div id="cross"></div><div id="hint"></div>
 <section id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
@@ -202,6 +280,7 @@ fieldset { border:0; padding:0; margin:10px 0 12px; display:flex; gap:6px 16px; 
   <h1>The Exhaustive Library</h1>
   <p>Every book that can be typed is on a shelf here: <span id="lengthLabel"></span> each, 95 characters to choose from. The building is finite, square, and about 10<sup id="sizeExponent"></sup> light-years on a side. You are somewhere in the middle.</p>
   <form class="row" style="margin-bottom:16px"><label>Pages per book (1–410) <input id="pages" name="pages" type="number" required min="1" max="410" style="width:76px"></label><button>Apply &amp; reload</button></form>
+  <p id="touchHelp">Use the left stick to walk and the right stick to look around. Tap a nearby book or aim the center dot at its spine and tap <b>Open book</b>. Try <b>How big is this library?</b> for a guided fall. Tap <b>More</b> for search and teleport controls.</p>
   <ul class="keys"><li><kbd>W A S D</kbd> walk, <kbd>Shift</kbd> run, <kbd>C</kbd> crouch</li><li><kbd>Mouse</kbd> look, point at a book</li><li><kbd>E</kbd> open the book, use things</li><li><kbd>Space</kbd> jump, or vault the railing</li><li><kbd>F</kbd> catch a railing mid-fall</li><li><kbd>Wheel</kbd> or <kbd>[ ]</kbd> speed up time</li><li><kbd>/</kbd> find a text and teleport</li><li><kbd>L</kbd> lights, <kbd>M</kbd> sound, <kbd>H</kbd> help</li></ul>
 </section>
 <section id="find" class="panel" hidden><button class="close">Close</button><h2>Find a book</h2><p>Type anything. The book that contains it already has a shelf.</p>
@@ -1773,6 +1852,125 @@ function createFloorMap() {
   return { update, get inspecting() { return inspecting; } };
 }
 
+// Pointer capture keeps each thumb attached to its stick outside the ring.
+function createTouchControls() {
+  const coarse = matchMedia('(pointer: coarse), (hover: none) and (any-pointer: coarse)');
+  const body = document.body, more = $('touchMore'), action = $('touchAction');
+  function stick(id) {
+    const pad = $(id), knob = pad.firstElementChild;
+    const axis = { x: 0, y: 0 };
+    let owner = null;
+    function reset() {
+      owner = null;
+      axis.x = axis.y = 0;
+      knob.style.transform = '';
+      pad.classList.remove('active');
+    }
+    function move(e) {
+      if (owner !== e.pointerId) return;
+      const rect = pad.getBoundingClientRect(), radius = rect.width * .34;
+      const x = e.clientX - rect.left - rect.width/2, y = e.clientY - rect.top - rect.height/2;
+      const distance = Math.hypot(x,y) || 1, travel = Math.min(distance, radius);
+      const strength = Math.max(0, (travel/radius - .1) / .9);
+      axis.x = x / distance * strength;
+      axis.y = y / distance * strength;
+      knob.style.transform = 'translate(' + x / distance * travel + 'px,' + y / distance * travel + 'px)';
+    }
+    pad.onpointerdown = e => {
+      if (owner !== null || panel || tour) return;
+      owner = e.pointerId;
+      pad.setPointerCapture(owner);
+      pad.classList.add('active');
+      move(e);
+    };
+    pad.onpointermove = move;
+    pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = e => {
+      if (e.pointerId === owner) reset();
+    };
+    return { axis, reset };
+  }
+  const move = stick('movePad'), look = stick('lookPad');
+  let swipe = null;
+  function reset() {
+    swipe = null;
+    move.reset(); look.reset();
+  }
+  function menu(open) {
+    reset();
+    body.classList.toggle('moreOpen', open);
+    more.setAttribute('aria-expanded', String(open));
+    more.textContent = open ? 'Done' : 'More';
+    $('hud').scrollTop = 0;
+  }
+  function enable(on) {
+    if (body.classList.contains('touch') === on) return;
+    menu(false);
+    body.classList.toggle('touch', on);
+    drag = null;
+    if (on && document.pointerLockElement) document.exitPointerLock();
+  }
+  enable(coarse.matches);
+  coarse.addEventListener('change', e => enable(e.matches));
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') enable(true);
+    else if (e.pointerType === 'mouse' && !coarse.matches && e.target === canvas) enable(false);
+  }, true);
+  addEventListener('blur', reset);
+  addEventListener('resize', reset);
+  document.addEventListener('visibilitychange', reset);
+  more.onclick = () => menu(!body.classList.contains('moreOpen'));
+  $('btns').addEventListener('click', e => {
+    if (e.target !== more && e.target.closest('button') && body.classList.contains('moreOpen')) menu(false);
+  }, true);
+  function rotate(yaw, pitch) {
+    S.yaw -= yaw;
+    S.pitch = Math.max(-1.55, Math.min(1.55, S.pitch - pitch));
+  }
+  function turn(dt) {
+    const {x,y} = look.axis;
+    const amount = Math.hypot(x,y) * dt;
+    if (amount) rotate(x * amount * 2.5, y * amount * 1.8);
+  }
+  // Direct taps use the same shelf hit test and range as the crosshair.
+  canvas.addEventListener('pointerdown', e => {
+    if (!body.classList.contains('touch') || panel || tour || swipe) return;
+    swipe = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (swipe?.id !== e.pointerId) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if (!swipe.moved && Math.hypot(dx,dy) < 7) return;
+    swipe.moved = true;
+    rotate(dx * .004, dy * .004);
+    swipe.x = e.clientX; swipe.y = e.clientY;
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (swipe?.id !== e.pointerId) return;
+    const tap = !swipe.moved && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) < 7;
+    swipe = null;
+    if (!tap || panel || tour) return;
+    pick({ x:e.clientX / innerWidth * 2 - 1, y:1 - e.clientY / innerHeight * 2 });
+    interact();
+  });
+  function cancelSwipe(e) { if (swipe?.id === e.pointerId) swipe = null; }
+  canvas.addEventListener('pointercancel', cancelSwipe);
+  canvas.addEventListener('lostpointercapture', cancelSwipe);
+  action.onclick = () => {
+    if (panel || tour) return;
+    if (S.mode === 'fall') grab();
+    else if (hover || target) interact();
+    else if (S.mode === 'walk' && !S.air) S.crouched = !S.crouched;
+  };
+  function updateAction() {
+    const text = S.mode === 'fall' ? 'Catch rail' : hover ? 'Open book' :
+      ({ kiosk:'Order', slot:'Post book', bed:'Sleep' })[target] || (S.crouched ? 'Stand' : 'Crouch');
+    if (text !== action.textContent) action.textContent = text;
+    action.classList.toggle('primary', !!(hover || target));
+  }
+  return { get active() { return body.classList.contains('touch'); }, move:move.axis, turn, reset, updateAction };
+}
+
 /* ───────────────────────────── worker ───────────────────────────── */
 const worker = new Worker(URL.createObjectURL(new Blob([`${makeEngine}
 const E = makeEngine(${pages});
@@ -1819,7 +2017,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { $('nogl').hidden = false; throw e; }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .1, 3200); camera.rotation.order = 'YXZ';
-let quality = Math.min(devicePixelRatio, 1.75);
+let quality = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75);
 const resize = () => { renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 
@@ -1900,7 +2098,8 @@ function collide() {
 }
 function wish() {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (panel) f = r = 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l; const s = Math.sin(S.yaw), c = Math.cos(S.yaw);
+  f -= touch.move.y; r += touch.move.x;
+  if (panel) f = r = 0; const l = Math.max(1, Math.hypot(f, r)); f /= l; r /= l; const s = Math.sin(S.yaw), c = Math.cos(S.yaw);
   return [-s * f + c * r, -c * f - s * r];
 }
 function wrapX() {
@@ -2024,9 +2223,9 @@ const ray = new THREE.Raycaster();
 function hasBook(slot, top, sectionOffset) {
   return !top || sectionOffset < 0 || (sectionOffset === 0 && slot < spine.lastSlots);
 }
-function pick() {
+function pick(point) {
   hover = null; target = null; if (S.mode !== 'walk' || panel || floorMap.inspecting) return;
-  ray.setFromCamera(locked ? { x: 0, y: 0 } : aim, camera); const o = ray.ray.origin, v = ray.ray.direction, s = sideOf(), dz = v.z * s, d0 = Math.abs(o.z) - WALL;
+  ray.setFromCamera(point ?? (locked || touch.active ? { x: 0, y: 0 } : aim), camera); const o = ray.ray.origin, v = ray.ray.direction, s = sideOf(), dz = v.z * s, d0 = Math.abs(o.z) - WALL;
   if (d0 < 0 && dz > .01) {
     const t = -d0 / dz, x = o.x + v.x * t, y = o.y + v.y * t; if (y < 0 || y > H) return;
     const sr = Math.floor(x / LS), xs = x - sr * LS, r = xs - SH;
@@ -2057,10 +2256,12 @@ async function openBook(h, mark) {
   const t = await fetchBook(h); if (panel !== 'reader') return;
   if (!t) { $('page').textContent = 'That shelf position is empty.'; return; }
   R.t = R.last = t; drawPage();
+  if (touch.active && mark) $('page').querySelector('mark')?.scrollIntoView({block:'center'});
 }
 function drawPage() {
   if (!R.t) return; R.page = Math.max(0, Math.min(pages - 1, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
   for (let i = 0; i < 40; i++) { const a = o + i * 80, b = a + 80; if (m && m.at < b && m.at + m.len > a) { const p = Math.max(a, m.at), q = Math.min(b, m.at + m.len); L.push(esc(toChars(R.t, a, p)) + '<mark>' + esc(toChars(R.t, p, q)) + '</mark>' + esc(toChars(R.t, q, b))); } else L.push(esc(toChars(R.t, a, b))); }
+  $('page').scrollTop = 0;
   $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / pages);
 }
 function placeText(slot) { const s = slot >= PER_SIDE ? 1 : 0, r = slot - s * PER_SIDE; return `Side ${s ? 'B' : 'A'}, bay ${Math.floor(r / PER_BAY) + 1}, shelf ${Math.floor(r % PER_BAY / BOOKS) + 1}, book ${r % BOOKS + 1}`; }
@@ -2232,17 +2433,18 @@ function hud(now, dt) {
 /* ───────────────────────────── panels, input ───────────────────────────── */
 let toastT; function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', 5200); }
 function fade(text, ms, mid) { $('fadet').textContent = text; $('fade').className = 'on'; setTimeout(() => { mid && mid(); if (S.pitch > .8) S.pitch = 0; setTimeout(() => $('fade').className = '', text ? ms : 60); }, 380); }
-function show(p) { hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'helpClose', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
+function show(p) { touch.reset(); hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'helpClose', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
 function hide(quiet) { if (!panel) return; $(panel).hidden = true; const was = panel; panel = null; document.body.classList.remove('paneled'); if (!quiet) { document.activeElement?.blur(); if (was === 'help') begin(); lock(); } }
-function lock() { if (noLock) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { noLock = true; } }
+function lock() { if (touch.active || noLock) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { noLock = true; } }
 function begin() { if (started) return; started = true; sound(); save(); }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
 let lockFails = 0; document.addEventListener('pointerlockerror', () => { if (++lockFails > 1) noLock = true; });
 let drag = null;
-canvas.addEventListener('pointerdown', e => { if (panel) { hide(); return; } drag = { x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); });
+const touch = createTouchControls();
+canvas.addEventListener('pointerdown', e => { if (touch.active) return; if (panel) { hide(); return; } drag = { x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', () => { const d = drag; drag = null; if (!d || d.m > 5) return; if (locked) { if (hover || target) interact(); else if (S.mode === 'fall') grab(); } else if (noLock && (hover || target)) interact(); else lock(); });
 addEventListener('pointermove', e => {
-  if (tour) return;
+  if (tour || touch.active) return;
   aim.x = e.clientX / innerWidth * 2 - 1; aim.y = 1 - e.clientY / innerHeight * 2; if (panel) return; const k = locked ? .0021 : drag ? -.0034 : 0; if (drag) drag.m += Math.abs(e.movementX) + Math.abs(e.movementY); if (!k) return;
   S.yaw -= e.movementX * k; S.pitch = Math.max(-1.55, Math.min(1.55, S.pitch - e.movementY * k));
 });
@@ -2283,7 +2485,7 @@ addEventListener('keydown', e => {
 $('warp').addEventListener('input', e => { setWarp(warpOf(e.target.value / 1000)); if (S.mode === 'walk' && S.E > 0) toast('Time is sped up. Walk along the shelves, or jump the railing.'); });
 $('warp').addEventListener('change', e => e.target.blur());
 $('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find;
-$('diveb').onclick = startTour;
+$('diveb').onclick = () => { touch.reset(); startTour(); };
 $('tourClose').onclick = closeTour;
 $('tourNext').onclick = tourPress;
 $('tourBook').onclick = readFallBook;
@@ -2302,6 +2504,7 @@ const dust = makeTourDust();
 let last = performance.now(), hoverT = 0, hoverK = '', bob = 0, saveT = 0, slowFrames = 0;
 function frame(now) {
   const real = Math.min((now - last) / 1000, .1), dt = Math.min(real, .05); last = now;
+  if (touch.active && !tour && !panel) touch.turn(dt);
   if (tour) tickTour(now);
   else if (S.mode === 'walk') walk(dt, now); else if (S.mode === 'fall') fall(dt); else grabbing(dt);
   const moving = S.rate > 1 && S.E > 0; S.el = ladd(S.el, lg(dt + 1e-9) + (moving ? S.E : 0)); if (!moving || S.E < 2) { S.tod += dt * (moving ? 10 ** S.E : 1); if (S.tod >= 86400) { S.tod -= 86400; S.day++; } }
@@ -2328,6 +2531,7 @@ function frame(now) {
   const fl = S.mode === 'fall' ? S.rate - lg(VT) : -9, st = tour?.phase === 'ramp' ? .12 + .88 * Math.max(0, fl) : fl > .02 ? Math.min(1, .25 + fl * 1.1) : fl > -.2 ? .12 : 0; U.uStreak.value += (st - U.uStreak.value) * .12; world.streak.visible = U.uStreak.value > .01; U.uFlow.value = (U.uFlow.value + dt * (reduced ? .15 : 1.6 + Math.min(4, Math.max(0, fl) * .2))) % 4096; const hl = S.mode === 'fall' ? fl : side - lg(VT); if (hl > -9) U.uHue.value = Math.max(0, hl < 70 ? hl / 60 : 1 + lg(hl / 70) / 4.27);
 
   if (!tour) pick();
+  if (touch.active && !tour && !panel) touch.updateAction();
   if (hover) slowWalkUntil = now + 220;
   const k = hover ? keyOf(hover) : ''; if (k !== hoverK) { hoverK = k; hoverT = now; } else if (hover && now - hoverT > 260 && !cache.has(k) && !jobs.size) fetchBook(hover);
   if (hover) { U.uHovA.value.set(0, hover.side, hover.sr); U.uHovB.value.set(hover.bay, hover.shelf, hover.pos); } else U.uHovA.value.x = 9999;

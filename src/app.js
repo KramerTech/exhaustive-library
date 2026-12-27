@@ -44,7 +44,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 catch (e) { $('nogl').hidden = false; throw e; }
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .1, 3200); camera.rotation.order = 'YXZ';
-let quality = Math.min(devicePixelRatio, 1.75);
+let quality = Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.75);
 const resize = () => { renderer.setPixelRatio(quality); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', resize); resize();
 
@@ -125,7 +125,8 @@ function collide() {
 }
 function wish() {
   let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0), r = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  if (panel) f = r = 0; const l = Math.hypot(f, r) || 1; f /= l; r /= l; const s = Math.sin(S.yaw), c = Math.cos(S.yaw);
+  f -= touch.move.y; r += touch.move.x;
+  if (panel) f = r = 0; const l = Math.max(1, Math.hypot(f, r)); f /= l; r /= l; const s = Math.sin(S.yaw), c = Math.cos(S.yaw);
   return [-s * f + c * r, -c * f - s * r];
 }
 function wrapX() {
@@ -249,9 +250,9 @@ const ray = new THREE.Raycaster();
 function hasBook(slot, top, sectionOffset) {
   return !top || sectionOffset < 0 || (sectionOffset === 0 && slot < spine.lastSlots);
 }
-function pick() {
+function pick(point) {
   hover = null; target = null; if (S.mode !== 'walk' || panel || floorMap.inspecting) return;
-  ray.setFromCamera(locked ? { x: 0, y: 0 } : aim, camera); const o = ray.ray.origin, v = ray.ray.direction, s = sideOf(), dz = v.z * s, d0 = Math.abs(o.z) - WALL;
+  ray.setFromCamera(point ?? (locked || touch.active ? { x: 0, y: 0 } : aim), camera); const o = ray.ray.origin, v = ray.ray.direction, s = sideOf(), dz = v.z * s, d0 = Math.abs(o.z) - WALL;
   if (d0 < 0 && dz > .01) {
     const t = -d0 / dz, x = o.x + v.x * t, y = o.y + v.y * t; if (y < 0 || y > H) return;
     const sr = Math.floor(x / LS), xs = x - sr * LS, r = xs - SH;
@@ -282,10 +283,12 @@ async function openBook(h, mark) {
   const t = await fetchBook(h); if (panel !== 'reader') return;
   if (!t) { $('page').textContent = 'That shelf position is empty.'; return; }
   R.t = R.last = t; drawPage();
+  if (touch.active && mark) $('page').querySelector('mark')?.scrollIntoView({block:'center'});
 }
 function drawPage() {
   if (!R.t) return; R.page = Math.max(0, Math.min(pages - 1, R.page)); const o = R.page * 3200, L = []; const m = R.mark;
   for (let i = 0; i < 40; i++) { const a = o + i * 80, b = a + 80; if (m && m.at < b && m.at + m.len > a) { const p = Math.max(a, m.at), q = Math.min(b, m.at + m.len); L.push(esc(toChars(R.t, a, p)) + '<mark>' + esc(toChars(R.t, p, q)) + '</mark>' + esc(toChars(R.t, q, b))); } else L.push(esc(toChars(R.t, a, b))); }
+  $('page').scrollTop = 0;
   $('page').innerHTML = L.join('\n'); $('pnum').value = R.page + 1; $('rfoot').style.setProperty('--p', (R.page + 1) / pages);
 }
 function placeText(slot) { const s = slot >= PER_SIDE ? 1 : 0, r = slot - s * PER_SIDE; return `Side ${s ? 'B' : 'A'}, bay ${Math.floor(r / PER_BAY) + 1}, shelf ${Math.floor(r % PER_BAY / BOOKS) + 1}, book ${r % BOOKS + 1}`; }
@@ -457,17 +460,18 @@ function hud(now, dt) {
 /* ───────────────────────────── panels, input ───────────────────────────── */
 let toastT; function toast(t) { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').className = '', 5200); }
 function fade(text, ms, mid) { $('fadet').textContent = text; $('fade').className = 'on'; setTimeout(() => { mid && mid(); if (S.pitch > .8) S.pitch = 0; setTimeout(() => $('fade').className = '', text ? ms : 60); }, 380); }
-function show(p) { hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'helpClose', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
+function show(p) { touch.reset(); hide(true); panel = p; $(p).hidden = false; document.body.classList.add('paneled'); if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; const f = { find: 'q', kiosk: 'order', help: 'helpClose', reader: 'rnext' }[p]; $(f)?.focus({ preventScroll: true }); }
 function hide(quiet) { if (!panel) return; $(panel).hidden = true; const was = panel; panel = null; document.body.classList.remove('paneled'); if (!quiet) { document.activeElement?.blur(); if (was === 'help') begin(); lock(); } }
-function lock() { if (noLock) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { noLock = true; } }
+function lock() { if (touch.active || noLock) return; try { const p = canvas.requestPointerLock(); p?.catch?.(() => { }); } catch { noLock = true; } }
 function begin() { if (started) return; started = true; sound(); save(); }
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
 let lockFails = 0; document.addEventListener('pointerlockerror', () => { if (++lockFails > 1) noLock = true; });
 let drag = null;
-canvas.addEventListener('pointerdown', e => { if (panel) { hide(); return; } drag = { x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); });
+const touch = createTouchControls();
+canvas.addEventListener('pointerdown', e => { if (touch.active) return; if (panel) { hide(); return; } drag = { x: e.clientX, y: e.clientY, m: 0 }; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointerup', () => { const d = drag; drag = null; if (!d || d.m > 5) return; if (locked) { if (hover || target) interact(); else if (S.mode === 'fall') grab(); } else if (noLock && (hover || target)) interact(); else lock(); });
 addEventListener('pointermove', e => {
-  if (tour) return;
+  if (tour || touch.active) return;
   aim.x = e.clientX / innerWidth * 2 - 1; aim.y = 1 - e.clientY / innerHeight * 2; if (panel) return; const k = locked ? .0021 : drag ? -.0034 : 0; if (drag) drag.m += Math.abs(e.movementX) + Math.abs(e.movementY); if (!k) return;
   S.yaw -= e.movementX * k; S.pitch = Math.max(-1.55, Math.min(1.55, S.pitch - e.movementY * k));
 });
@@ -508,7 +512,7 @@ addEventListener('keydown', e => {
 $('warp').addEventListener('input', e => { setWarp(warpOf(e.target.value / 1000)); if (S.mode === 'walk' && S.E > 0) toast('Time is sped up. Walk along the shelves, or jump the railing.'); });
 $('warp').addEventListener('change', e => e.target.blur());
 $('findb').onclick = () => show('find'); $('helpb').onclick = () => show('help'); $('go').onclick = find;
-$('diveb').onclick = startTour;
+$('diveb').onclick = () => { touch.reset(); startTour(); };
 $('tourClose').onclick = closeTour;
 $('tourNext').onclick = tourPress;
 $('tourBook').onclick = readFallBook;
@@ -527,6 +531,7 @@ const dust = makeTourDust();
 let last = performance.now(), hoverT = 0, hoverK = '', bob = 0, saveT = 0, slowFrames = 0;
 function frame(now) {
   const real = Math.min((now - last) / 1000, .1), dt = Math.min(real, .05); last = now;
+  if (touch.active && !tour && !panel) touch.turn(dt);
   if (tour) tickTour(now);
   else if (S.mode === 'walk') walk(dt, now); else if (S.mode === 'fall') fall(dt); else grabbing(dt);
   const moving = S.rate > 1 && S.E > 0; S.el = ladd(S.el, lg(dt + 1e-9) + (moving ? S.E : 0)); if (!moving || S.E < 2) { S.tod += dt * (moving ? 10 ** S.E : 1); if (S.tod >= 86400) { S.tod -= 86400; S.day++; } }
@@ -553,6 +558,7 @@ function frame(now) {
   const fl = S.mode === 'fall' ? S.rate - lg(VT) : -9, st = tour?.phase === 'ramp' ? .12 + .88 * Math.max(0, fl) : fl > .02 ? Math.min(1, .25 + fl * 1.1) : fl > -.2 ? .12 : 0; U.uStreak.value += (st - U.uStreak.value) * .12; world.streak.visible = U.uStreak.value > .01; U.uFlow.value = (U.uFlow.value + dt * (reduced ? .15 : 1.6 + Math.min(4, Math.max(0, fl) * .2))) % 4096; const hl = S.mode === 'fall' ? fl : side - lg(VT); if (hl > -9) U.uHue.value = Math.max(0, hl < 70 ? hl / 60 : 1 + lg(hl / 70) / 4.27);
 
   if (!tour) pick();
+  if (touch.active && !tour && !panel) touch.updateAction();
   if (hover) slowWalkUntil = now + 220;
   const k = hover ? keyOf(hover) : ''; if (k !== hoverK) { hoverK = k; hoverT = now; } else if (hover && now - hoverT > 260 && !cache.has(k) && !jobs.size) fetchBook(hover);
   if (hover) { U.uHovA.value.set(0, hover.side, hover.sr); U.uHovB.value.set(hover.bay, hover.shelf, hover.pos); } else U.uHovA.value.x = 9999;
